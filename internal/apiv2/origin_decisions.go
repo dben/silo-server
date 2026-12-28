@@ -677,6 +677,7 @@ var capabilityMembers = map[string]capabilityMember{
 	// caller may do has its own row below.
 	"getCatalogSearchCapabilities allowed":         {governs: []string{"queryCatalogItems", "listCatalogItems"}},
 	"getCollectionCapabilities allowed":            {governs: []string{"listCollections", "getCollection", "createCollection"}},
+	"getEbookEmailCapability allowed":              {governs: []string{"createEbookEmailDestination", "sendEbookEmail"}},
 	"getEbookCapability allowed":                   {governs: []string{"readEbookFile", "saveEbookProgress", "createEbookAnnotation"}},
 	"getEventsCapabilities allowed":                {governs: []string{"createEventsSocketTicket"}},
 	"getHomeCapabilities allowed":                  {governs: []string{"listHomeSections", "getHomeLayout"}},

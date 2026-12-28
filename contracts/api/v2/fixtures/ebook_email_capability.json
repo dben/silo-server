@@ -1,0 +1,12 @@
+{
+  "revision": "ba8bc7785e4387a7cc6276d1268a6498da7b769ced63c14fa186146b7fca22d6",
+  "state": "available",
+  "allowed": true,
+  "from_address": "silo@example.test",
+  "source_formats": [
+    "epub",
+    "pdf"
+  ],
+  "max_attachment_bytes": 52428800,
+  "max_destinations": 10
+}

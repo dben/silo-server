@@ -240,6 +240,9 @@ const PersonalizeSettings = lazyWithExtraMessages(
 const ConnectAppsSettings = lazyWithExtraMessages(
   () => import("@/pages/settings/ConnectAppsSettings"),
 );
+const EbookEmailSettings = lazyWithExtraMessages(
+  () => import("@/pages/settings/EbookEmailSettings"),
+);
 const ApiKeysSettings = lazyWithExtraMessages(() => import("@/pages/settings/ApiKeysSettings"));
 const InterfaceSettings = lazyWithExtraMessages(() => import("@/pages/settings/InterfaceSettings"));
 const AccountSettings = lazyWithExtraMessages(() => import("@/pages/settings/AccountSettings"));
@@ -862,6 +865,7 @@ function AppRoutes() {
                   <Route path="notifications" element={<NotificationsSettings />} />
                   <Route path="your-data" element={<YourDataSettings />} />
                   <Route path="connect-apps" element={<ConnectAppsSettings />} />
+                  <Route path="ebook-email" element={<EbookEmailSettings />} />
                   <Route path="api-keys" element={<ApiKeysSettings />} />
                   <Route path="*" element={<Navigate to="/settings/playback" replace />} />
                 </Route>

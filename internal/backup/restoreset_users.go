@@ -113,6 +113,8 @@ type GroupPolicy struct {
 	MaxProfiles                int      `json:"max_profiles"`
 	AllowedPermissions         []string `json:"allowed_permissions"`
 	RequestsAllowed            bool     `json:"requests_allowed"`
+	// EbookEmailAllowed is absent from a backup taken before the switch.
+	EbookEmailAllowed *bool `json:"ebook_email_allowed,omitempty"`
 }
 
 // EffectivePolicy is access.EffectiveUserPolicy as a restore set carries it.
@@ -135,6 +137,8 @@ type EffectivePolicy struct {
 	MaxProfiles                int      `json:"max_profiles"`
 	Permissions                []string `json:"permissions"`
 	RequestsAllowed            bool     `json:"requests_allowed"`
+	// EbookEmailAllowed is absent from a backup taken before the switch.
+	EbookEmailAllowed *bool `json:"ebook_email_allowed,omitempty"`
 }
 
 // ProfileEntry is one user_profiles row: name, avatar, primary flag, PIN
@@ -384,6 +388,14 @@ func readBackupAccounts(ctx context.Context, tx pgx.Tx) ([]AccountEntry, error) 
 		liveUser = "0, CASE WHEN u.max_live_streams = 0 THEN -1 ELSE u.max_live_streams END, NULL::integer"
 		liveGroup = "CASE WHEN g.max_live_streams = 0 THEN -1 ELSE g.max_live_streams END"
 	}
+	ebookEmailGroup := "NULL::boolean"
+	hasEbookEmail, err := columnExists(ctx, tx, "access_groups", "ebook_email_allowed")
+	if err != nil {
+		return nil, err
+	}
+	if hasEbookEmail {
+		ebookEmailGroup = "g.ebook_email_allowed"
+	}
 	rows, err := tx.Query(ctx, `
 		SELECT u.id, COALESCE(u.username, ''), COALESCE(u.email, ''), COALESCE(u.password_hash, ''), u.local_password_login_enabled,
 			u.password_change_required, u.enabled, u.role, u.permissions, u.library_ids, u.max_playback_quality, u.max_streams, `+liveUser+`,
@@ -391,7 +403,7 @@ func readBackupAccounts(ctx context.Context, tx pgx.Tx) ([]AccountEntry, error) 
 			u.audio_transcode_allowed, u.max_profiles, u.download_allowed, u.download_transcode_allowed, u.requests_allowed,
 			g.name, g.library_ids, g.max_playback_quality, g.download_allowed, g.download_transcode_allowed, g.transcode_allowed,
 			g.audio_transcode_allowed, g.max_streams, `+liveGroup+`, g.max_transcodes, g.max_remote_stream_bitrate_kbps, g.max_local_stream_bitrate_kbps,
-			g.max_profiles, g.allowed_permissions, g.requests_allowed, `+tvAccountTargetsSQL(allowances)+`
+			g.max_profiles, g.allowed_permissions, g.requests_allowed, `+ebookEmailGroup+`, `+tvAccountTargetsSQL(allowances)+`
 		FROM users u LEFT JOIN access_groups g ON g.id = u.access_group_id
 		ORDER BY u.id`)
 	if err != nil {
@@ -405,14 +417,14 @@ func readBackupAccounts(ctx context.Context, tx pgx.Tx) ([]AccountEntry, error) 
 		var name, quality *string
 		var gLibraries []int
 		var gPermissions []string
-		var gDownload, gDownloadTranscode, gTranscode, gAudio, gRequests *bool
+		var gDownload, gDownloadTranscode, gTranscode, gAudio, gRequests, gEbookEmail *bool
 		var gStreams, gConditional, gTranscodes, gRemote, gLocal, gProfiles *int
 		if err := rows.Scan(&a.ID, &a.Username, &a.Email, &a.PasswordHash, &a.LocalPasswordLoginEnabled, &a.PasswordChangeRequired, &a.Enabled,
 			&a.Role, &a.Permissions, &p.LibraryIDs, &p.MaxPlaybackQuality, &p.MaxStreams, &a.ReservedLiveStreams, &p.ConditionalLiveStreams, &a.LiveStreamPriority, &p.MaxTranscodes, &p.MaxRemoteStreamBitrateKbps,
 			&p.MaxLocalStreamBitrateKbps, &p.TranscodeAllowed, &p.AudioTranscodeAllowed, &p.MaxProfiles, &p.DownloadAllowed,
 			&p.DownloadTranscodeAllowed, &p.RequestsAllowed,
 			&name, &gLibraries, &quality, &gDownload, &gDownloadTranscode, &gTranscode, &gAudio, &gStreams, &gConditional, &gTranscodes, &gRemote, &gLocal,
-			&gProfiles, &gPermissions, &gRequests, &a.LiveTVTargets); err != nil {
+			&gProfiles, &gPermissions, &gRequests, &gEbookEmail, &a.LiveTVTargets); err != nil {
 			return nil, err
 		}
 		if a.Permissions == nil {
@@ -425,7 +437,8 @@ func readBackupAccounts(ctx context.Context, tx pgx.Tx) ([]AccountEntry, error) 
 			g := GroupPolicy{LibraryIDs: gLibraries, MaxPlaybackQuality: deref(quality), DownloadAllowed: deref(gDownload),
 				DownloadTranscodeAllowed: deref(gDownloadTranscode), TranscodeAllowed: deref(gTranscode), AudioTranscodeAllowed: deref(gAudio),
 				MaxStreams: deref(gStreams), ConditionalLiveStreams: gConditional, MaxTranscodes: deref(gTranscodes), MaxRemoteStreamBitrateKbps: deref(gRemote),
-				MaxLocalStreamBitrateKbps: deref(gLocal), MaxProfiles: deref(gProfiles), AllowedPermissions: gPermissions, RequestsAllowed: deref(gRequests)}
+				MaxLocalStreamBitrateKbps: deref(gLocal), MaxProfiles: deref(gProfiles), AllowedPermissions: gPermissions, RequestsAllowed: deref(gRequests),
+				EbookEmailAllowed: gEbookEmail}
 			if a.Role != models.RoleAdmin {
 				a.Group = &GroupEntry{Name: *name, Policy: g}
 				gp := g.access()
@@ -463,7 +476,7 @@ func (g GroupPolicy) access() access.GroupPolicy {
 		DownloadTranscodeAllowed: g.DownloadTranscodeAllowed, TranscodeAllowed: g.TranscodeAllowed, AudioTranscodeAllowed: g.AudioTranscodeAllowed,
 		MaxStreams: g.MaxStreams, ConditionalLiveStreams: conditionalLiveStreams(g.ConditionalLiveStreams, g.OldMaxLiveStreams), MaxTranscodes: g.MaxTranscodes, MaxRemoteStreamBitrateKbps: g.MaxRemoteStreamBitrateKbps,
 		MaxLocalStreamBitrateKbps: g.MaxLocalStreamBitrateKbps, MaxProfiles: g.MaxProfiles, AllowedPermissions: g.AllowedPermissions,
-		RequestsAllowed: g.RequestsAllowed}
+		RequestsAllowed: g.RequestsAllowed, EbookEmailAllowed: deref(g.EbookEmailAllowed)}
 }
 
 // conditionalLiveStreams is the conditional count of a backup's policy. One
@@ -499,15 +512,22 @@ func effectivePolicyOf(p access.EffectiveUserPolicy) EffectivePolicy {
 		DownloadTranscodeAllowed: p.DownloadTranscodeAllowed, TranscodeAllowed: p.TranscodeAllowed, AudioTranscodeAllowed: p.AudioTranscodeAllowed,
 		MaxStreams: p.MaxStreams, ReservedLiveStreams: p.ReservedLiveStreams, ConditionalLiveStreams: new(p.ConditionalLiveStreams),
 		LiveStreamPriority: new(p.LiveStreamPriority), MaxTranscodes: p.MaxTranscodes, MaxRemoteStreamBitrateKbps: p.MaxRemoteStreamBitrateKbps,
-		MaxLocalStreamBitrateKbps: p.MaxLocalStreamBitrateKbps, MaxProfiles: p.MaxProfiles, Permissions: p.Permissions, RequestsAllowed: p.RequestsAllowed}
+		MaxLocalStreamBitrateKbps: p.MaxLocalStreamBitrateKbps, MaxProfiles: p.MaxProfiles, Permissions: p.Permissions, RequestsAllowed: p.RequestsAllowed,
+		EbookEmailAllowed: new(p.EbookEmailAllowed)}
 }
+
+// ebookEmailLimit is whether a backup's account could email ebooks. One made
+// before the switch cannot say, so it sets no limit: reading it as off would
+// refuse every administrator in an older backup, whose role allows it.
+func ebookEmailLimit(stored *bool) bool { return stored == nil || *stored }
 
 func (p EffectivePolicy) access() access.EffectiveUserPolicy {
 	return access.EffectiveUserPolicy{LibraryIDs: p.LibraryIDs, MaxPlaybackQuality: p.MaxPlaybackQuality, DownloadAllowed: p.DownloadAllowed,
 		DownloadTranscodeAllowed: p.DownloadTranscodeAllowed, TranscodeAllowed: p.TranscodeAllowed, AudioTranscodeAllowed: p.AudioTranscodeAllowed,
 		MaxStreams: p.MaxStreams, ReservedLiveStreams: p.ReservedLiveStreams, ConditionalLiveStreams: conditionalLiveStreams(p.ConditionalLiveStreams, p.OldMaxLiveStreams),
 		LiveStreamPriority: liveStreamPriority(p.LiveStreamPriority), MaxTranscodes: p.MaxTranscodes, MaxRemoteStreamBitrateKbps: p.MaxRemoteStreamBitrateKbps,
-		MaxLocalStreamBitrateKbps: p.MaxLocalStreamBitrateKbps, MaxProfiles: p.MaxProfiles, Permissions: p.Permissions, RequestsAllowed: p.RequestsAllowed}
+		MaxLocalStreamBitrateKbps: p.MaxLocalStreamBitrateKbps, MaxProfiles: p.MaxProfiles, Permissions: p.Permissions, RequestsAllowed: p.RequestsAllowed,
+		EbookEmailAllowed: ebookEmailLimit(p.EbookEmailAllowed)}
 }
 
 // exportUser reads one account's profiles and every data type of each.

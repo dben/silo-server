@@ -274,6 +274,10 @@ export const episodeKeys = {
 
 export const ebookKeys = {
   readerProgress: (contentId: string | undefined) => ["ebook-reader-progress", contentId] as const,
+  emailCapability: (profileId: string | undefined) =>
+    ["ebook-email", "capability", profileId] as const,
+  emailDestinations: (profileId: string | undefined) =>
+    ["ebook-email", "destinations", profileId] as const,
 };
 
 export const libraryKeys = {

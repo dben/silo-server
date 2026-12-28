@@ -224,6 +224,19 @@ func TestEffectivePolicyForUserIgnoresGroupOnAdmin(t *testing.T) {
 	}
 }
 
+// Emailing ebooks is off for an account until its group turns it on.
+func TestEbookEmailNeedsGroup(t *testing.T) {
+	user := &models.User{ID: 3, Role: models.RoleUser}
+	for name, tt := range map[string]struct {
+		group *GroupPolicy
+		want  bool
+	}{"no group": {nil, false}, "group off": {&GroupPolicy{}, false}, "group on": {&GroupPolicy{EbookEmailAllowed: true}, true}} {
+		if got := ApplyGroupPolicy(user, tt.group).EbookEmailAllowed; got != tt.want {
+			t.Errorf("%s: EbookEmailAllowed = %v, want %v", name, got, tt.want)
+		}
+	}
+}
+
 func adminFullAccess() EffectiveUserPolicy {
 	return EffectiveUserPolicy{
 		DownloadAllowed:          true,
@@ -231,6 +244,7 @@ func adminFullAccess() EffectiveUserPolicy {
 		TranscodeAllowed:         true,
 		AudioTranscodeAllowed:    true,
 		RequestsAllowed:          true,
+		EbookEmailAllowed:        true,
 		ConditionalLiveStreams:   models.UnlimitedLiveStreams,
 		MaxProfiles:              DefaultMaxProfiles,
 	}

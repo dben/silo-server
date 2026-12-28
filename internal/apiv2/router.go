@@ -219,6 +219,8 @@ type Dependencies struct {
 	// IssueTrackers manages issue tracker connections (internal/issues).
 	IssueTrackers            IssueTrackerService
 	EbookFiles               EbookFileService
+	EbookEmailFiles          EbookEmailFileService
+	EbookEmail               EbookEmailService
 	EbookConfig              EbookConfigService
 	EbookProgress            EbookProgressService
 	AdminItemMetadata        AdminItemMetadataService

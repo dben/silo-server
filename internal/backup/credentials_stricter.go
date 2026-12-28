@@ -180,6 +180,9 @@ var stricterFlags = func() []stricterFlag {
 			stricterFlag{table: "access_groups", column: column, stricter: false, key: `t.name`, scope: everyRow,
 				describe: fmt.Sprintf(`format('access group %%s kept without %s', t.name)`, what)})
 	}
+	// Emailing ebooks is a group's switch alone, with no account override.
+	flags = append(flags, stricterFlag{table: "access_groups", column: "ebook_email_allowed", stricter: false, key: `t.name`, scope: everyRow,
+		describe: `format('access group %s kept without ebook email', t.name)`})
 	// A profile that turned a notification off keeps it off.
 	for _, column := range []string{columnEnabled, "notify_next_up"} {
 		flags = append(flags, stricterFlag{table: "notification_preferences", column: column, stricter: false,
@@ -235,6 +238,7 @@ var restoredFlagColumns = map[string]string{
 	"download_subscriptions.active":                           "a user's own automatic downloads to their own devices",
 	"download_subscriptions.delete_watched":                   "a user's own download preference",
 	"downloaded_subtitles.hearing_impaired":                   whyFacts,
+	"ebook_email_destinations.is_default":                     "a profile's own choice among its addresses",
 	"ebook_enrichment_state.requeue_requested":                whyQueue,
 	"embedded_subtitle_tracks.has_override_tags":              whyFacts,
 	"episode_catalog_entries.has_dolby_vision":                whyFacts,

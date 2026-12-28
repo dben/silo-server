@@ -19,6 +19,7 @@ import { RelatedRail } from "@/pages/audiobooks/components/RelatedRail";
 import { isReaderSupportedFile, readerFileFormat } from "@/reader/FoliateBookReader";
 import { buildFieldFilterHref } from "@/pages/catalogSearchParams";
 import DetailOverview from "./components/DetailOverview";
+import EmailEbookButton from "./components/EmailEbookButton";
 import { hasMachineTranslation } from "./components/machineTranslation";
 import MetadataBadges from "./components/MetadataBadges";
 import ScoreRow from "./components/ScoreRow";
@@ -287,6 +288,7 @@ export default function EbookContent({
                   <span className="truncate">{t("web.detail.actions.download")}</span>
                 </Button>
               )}
+              <EmailEbookButton contentId={item.content_id} versions={item.versions} />
             </div>
           </div>
         </div>

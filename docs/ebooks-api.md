@@ -113,3 +113,51 @@ PATCH omission retains a field, explicit null clears a string, and metadata null
 clears the client-owned object. The merged annotation must still have a valid
 kind and a CFI range or location. Create and edit requests are capped at 256 KiB.
 All operations check current item access before reaching scoped annotation storage.
+
+## Ebook email
+
+Emails a library book to an address the acting profile saved, such as a Kindle's or a Kobo's.
+[Emailing ebooks to an e-reader](architecture/ebook-email.md) explains the rules.
+
+| Operation | Method and path |
+| --- | --- |
+| getEbookEmailCapability | GET `/api/v2/capabilities/ebook-email` |
+| listEbookEmailDestinations | GET `/api/v2/ebook-email/destinations` |
+| createEbookEmailDestination | POST `/api/v2/ebook-email/destinations` |
+| updateEbookEmailDestination | PATCH `/api/v2/ebook-email/destinations/{destination_id}` |
+| deleteEbookEmailDestination | DELETE `/api/v2/ebook-email/destinations/{destination_id}` |
+| sendEbookEmail | POST `/api/v2/ebook-email/deliveries` |
+| getEbookEmailDelivery | GET `/api/v2/ebook-email/deliveries/{delivery_id}` |
+
+Offer the feature when the capability's `state` is `available` and `allowed` is true. It then
+includes `from_address`, the sender to approve at the e-reader's service. `source_formats` and
+`max_attachment_bytes` tell which files can be sent, and `max_destinations` how many addresses a
+profile may save.
+
+A destination has `id`, `name`, `address`, `is_default` and `created_at`. While any are saved,
+one is the default: the first saved, until another is created or updated with `is_default: true`.
+Setting `is_default: false` on the default is refused. Deleting it makes the oldest one left the
+default. An address the profile already saved returns a validation problem with code `duplicate`,
+and one past the limit returns 409.
+
+`sendEbookEmail` takes `delivery_id`, `content_id`, `file_id` and `destination_id`. The client
+makes `delivery_id`, a UUID, once per send and keeps it for a retry of the request, which sends
+nothing more. The same id for another book or address returns 409 `idempotency_conflict`. The
+answer is 202 with `Location` and `Retry-After`. Poll the delivery until `terminal` is true.
+
+| `state` | Meaning |
+| --- | --- |
+| `running` | Waiting or being sent |
+| `succeeded` | The mail server accepted the email |
+| `failed` | See `failure` |
+
+| `failure` | Meaning |
+| --- | --- |
+| `too_large` | Over the limit here or at the mail server |
+| `rejected` | The mail server refused it |
+| `not_sent` | The mail server wasn't reached or took no message |
+| `unreadable` | The book couldn't be read or converted |
+| `uncertain`, `interrupted` | It may still arrive; ask before sending again |
+
+An account may send 20 books an hour. More returns 429 with `Retry-After`. Deliveries can be read
+for a week.

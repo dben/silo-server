@@ -1,0 +1,14 @@
+{
+  "type": "https://siloserver.org/docs/api/v2/problems/validation_failed",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "this address is already saved",
+  "instance": "urn:silo:request:00000000000000000000040e",
+  "errors": [
+    {
+      "location": "body.address",
+      "code": "duplicate",
+      "detail": "this address is already saved"
+    }
+  ]
+}

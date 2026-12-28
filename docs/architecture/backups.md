@@ -208,7 +208,8 @@ path (every Silo that writes manifests signs them):
    watch-provider, and history-import sign-in flows, Watch Together rooms),
    `backup_status` (its row describes the backup being taken),
    `backup_uploads`, `backup_upload_parts`, and `backup_upload_attempts`
-   (their parts are not in the backup), `marker_season_checks` (its rows name
+   (their parts are not in the backup), `ebook_email_deliveries` (a send
+   does not outlive its server), `marker_season_checks` (its rows name
    row versions of this database), and, unless
    `backup.include_intro_fingerprints`, `media_intro_fingerprints` and
    `marker_packing_cursor`. The schema is always dumped.

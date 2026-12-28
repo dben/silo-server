@@ -199,6 +199,8 @@ var excludedUserTables = map[string]string{
 	"abs_playback_sessions":            excludedBooks,
 	"abs_rss_feeds":                    excludedBooks,
 	"abs_sessions":                     excludedBooks,
+	"ebook_email_deliveries":           "outcomes of ebook emails, kept a week",
+	"ebook_email_destinations":         excludedBooks,
 	"ebook_reader_annotations":         excludedBooks,
 	"ebook_reader_config":              excludedBooks,
 	"ebook_reader_progress":            excludedBooks,

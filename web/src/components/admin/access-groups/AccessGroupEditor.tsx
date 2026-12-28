@@ -185,6 +185,7 @@ export function AccessGroupEditor({
   const maxProfiles = parseWholeNumber(maxProfilesText, 1);
   const [permissions, setPermissions] = useState<string[] | null>(group.allowed_permissions);
   const [requestsAllowed, setRequestsAllowed] = useState(group.requests_allowed);
+  const [ebookEmailAllowed, setEbookEmailAllowed] = useState(group.ebook_email_allowed);
   const [isDefault, setIsDefault] = useState(group.is_default);
   // Bumped by Discard to remount the fields that keep their own copy of what
   // was typed (the custom bitrate boxes, the request limit's numbers).
@@ -241,6 +242,7 @@ export function AccessGroupEditor({
           max_profiles: maxProfiles,
           allowed_permissions: permissions,
           requests_allowed: requestsAllowed,
+          ebook_email_allowed: ebookEmailAllowed,
           is_default: isDefault,
         };
   // An invalid limit box is an edit too: the stored group always holds a valid one.
@@ -313,6 +315,7 @@ export function AccessGroupEditor({
     setMaxProfilesText(String(group.max_profiles));
     setPermissions(group.allowed_permissions);
     setRequestsAllowed(group.requests_allowed);
+    setEbookEmailAllowed(group.ebook_email_allowed);
     setIsDefault(group.is_default);
     requestLimit.reset();
     setDraftGeneration((generation) => generation + 1);
@@ -551,6 +554,16 @@ export function AccessGroupEditor({
             checked={transcodeAllowed}
             onCheckedChange={setTranscodeAllowed}
             disabled={!downloadAllowed}
+          />
+        </section>
+
+        <section className="surface-panel space-y-3 rounded-2xl border-0 p-5">
+          <h2 className="text-sm font-semibold">{t("web.common.libraryType.ebooks")}</h2>
+          <ToggleRow
+            label={t("web.admin.access.groups.ebooks.allowEmail")}
+            description={t("web.admin.access.groups.ebooks.allowEmailDescription")}
+            checked={ebookEmailAllowed}
+            onCheckedChange={setEbookEmailAllowed}
           />
         </section>
 

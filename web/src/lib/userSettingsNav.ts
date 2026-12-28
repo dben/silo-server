@@ -13,6 +13,7 @@ import {
   MonitorSmartphone,
   PanelTop,
   Play,
+  Send,
   Server,
   ShieldCheck,
   Sparkles,
@@ -36,6 +37,8 @@ export interface UserSettingsNavItem {
   requiresRequests?: boolean;
   /** Listed only while the profile can create API keys or still holds some. */
   requiresApiKeys?: boolean;
+  /** Listed only while the account may email ebooks. */
+  requiresEbookEmail?: boolean;
 }
 
 export interface UserSettingsNavGroup {
@@ -56,6 +59,7 @@ interface UserSettingsNavSource {
   primaryOrAdmin?: boolean;
   requiresRequests?: boolean;
   requiresApiKeys?: boolean;
+  requiresEbookEmail?: boolean;
 }
 
 interface UserSettingsNavGroupSource {
@@ -94,6 +98,7 @@ function navItem(group: MessageKey, source: UserSettingsNavSource): UserSettings
     primaryOrAdmin: source.primaryOrAdmin,
     requiresRequests: source.requiresRequests,
     requiresApiKeys: source.requiresApiKeys,
+    requiresEbookEmail: source.requiresEbookEmail,
   };
 }
 
@@ -483,6 +488,19 @@ const USER_SETTINGS_GROUPS: UserSettingsNavGroupSource[] = [
         ],
       },
       {
+        path: "ebook-email",
+        label: "web.settings.ebookEmail.title",
+        icon: Send,
+        description: "web.settings.nav.ebookEmail.description",
+        keywords: ["kindle", "kobo", "ereader", "ebook", "book", "send", "address", "sender"],
+        settings: [
+          "web.settings.ebookEmail.list.title",
+          "web.settings.ebookEmail.sender.title",
+          "web.settings.notifications.email.addAddress",
+        ],
+        requiresEbookEmail: true,
+      },
+      {
         path: "api-keys",
         label: "web.settings.apiKeys.title",
         icon: KeyRound,
@@ -687,6 +705,8 @@ interface UserSettingsNavAccess {
     /** Keys made before the setting was turned off keep working until revoked. */
     holdsKeys: boolean;
   };
+  /** Whether the account may email ebooks and the server can send email. */
+  ebookEmailAvailable: boolean;
 }
 
 /**
@@ -697,6 +717,7 @@ export function visibleUserSettingsGroups({
   canManageProfiles,
   requestsEnabled,
   apiKeys,
+  ebookEmailAvailable,
 }: UserSettingsNavAccess): UserSettingsNavGroup[] {
   const apiKeysListed = apiKeys.userKeysEnabled || apiKeys.holdsKeys;
   return USER_SETTINGS_GROUPS.map((group) => ({
@@ -706,7 +727,8 @@ export function visibleUserSettingsGroups({
         (item) =>
           (!item.primaryOrAdmin || canManageProfiles) &&
           (!item.requiresRequests || requestsEnabled) &&
-          (!item.requiresApiKeys || apiKeysListed),
+          (!item.requiresApiKeys || apiKeysListed) &&
+          (!item.requiresEbookEmail || ebookEmailAvailable),
       )
       .map((item) => navItem(group.label, item)),
   })).filter((group) => group.items.length > 0);

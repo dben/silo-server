@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"encoding/json"
 	"reflect"
 	"testing"
 
@@ -34,6 +35,7 @@ func TestAuthorityComparisonCoversEveryField(t *testing.T) {
 		"MaxProfiles":                func(p *access.EffectiveUserPolicy) { p.MaxProfiles = 5 },
 		"Permissions":                func(p *access.EffectiveUserPolicy) { p.Permissions = []string{"marker_edit"} },
 		"RequestsAllowed":            func(p *access.EffectiveUserPolicy) { p.RequestsAllowed = true },
+		"EbookEmailAllowed":          func(p *access.EffectiveUserPolicy) { p.EbookEmailAllowed = true },
 	}
 	for _, f := range reflect.VisibleFields(reflect.TypeFor[access.EffectiveUserPolicy]()) {
 		widen, ok := accessWidenings[f.Name]
@@ -245,5 +247,19 @@ func TestTVReachIsComparedAsAUnion(t *testing.T) {
 		if got := (tvReach{targets: c.restored}).widerThan(tvReach{targets: c.live}); got != c.wider {
 			t.Errorf("%s: wider %v, want %v", c.name, got, c.wider)
 		}
+	}
+}
+
+// A backup from before ebook email says nothing about it, so it is no reason
+// to refuse the administrators in it, whose role allows it here.
+func TestOlderBackupSetsNoEbookEmailLimit(t *testing.T) {
+	var older EffectivePolicy
+	if err := json.Unmarshal([]byte(`{"requests_allowed":true}`), &older); err != nil {
+		t.Fatal(err)
+	}
+	here := older.access()
+	here.EbookEmailAllowed = true
+	if wider := access.WiderThan(here, older.access()); len(wider) != 0 {
+		t.Errorf("the policy here is wider in %v", wider)
 	}
 }

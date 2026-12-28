@@ -18,10 +18,23 @@ type Sender interface {
 
 `Message` carries recipients, subject, text and/or HTML bodies (both set →
 multipart/alternative), and optional inline images the HTML references as
-`cid:<ContentID>` (multipart/related). `Send` returns `mail.ErrNotConfigured` when email is
+`cid:<ContentID>` (multipart/related), and optional file attachments, read as
+they are sent. `Send` returns `mail.ErrNotConfigured` when email is
 disabled or incomplete, so features treat email as an optional transport and
 degrade gracefully. The SMTP implementation (`mail.NewSMTPSender`) is backed by
 `github.com/wneessen/go-mail`.
+
+A send without attachments has 30 seconds once connected. Attachments add time
+for a 100 KB/s upload (`mail.SendTimeout`), so send them outside a request. A
+server that advertises a smaller size limit is not sent the message at all.
+`Send` marks failures so a caller can say what happened:
+
+| Error | Meaning |
+|---|---|
+| `mail.ErrNotSent` | The message did not reach the server |
+| `mail.ErrTooLarge` | Refused for its size |
+| `mail.ErrRejected` | Refused by the server for another reason |
+| any other | The server may have accepted it |
 
 ## Configuration
 

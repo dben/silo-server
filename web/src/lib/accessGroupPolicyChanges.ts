@@ -29,6 +29,7 @@ export type GroupPolicy = Pick<
   | "max_profiles"
   | "allowed_permissions"
   | "requests_allowed"
+  | "ebook_email_allowed"
 >;
 
 // Mirrors access.NoGroupPolicy(): what an account in no group inherits, so a
@@ -50,6 +51,7 @@ export const NO_GROUP_POLICY: GroupPolicy = {
   max_profiles: 5,
   allowed_permissions: null,
   requests_allowed: true,
+  ebook_email_allowed: false,
 };
 
 export interface PolicyChange {
@@ -227,6 +229,11 @@ export function groupPolicyChanges(
     t("web.admin.access.groups.changes.requests"),
     allowed(from.requests_allowed),
     allowed(to.requests_allowed),
+  );
+  add(
+    t("web.admin.access.groups.changes.ebookEmail"),
+    allowed(from.ebook_email_allowed),
+    allowed(to.ebook_email_allowed),
   );
   return changes;
 }

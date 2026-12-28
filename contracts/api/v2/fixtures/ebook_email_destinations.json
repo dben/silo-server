@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "id": "41",
+      "name": "Kindle",
+      "address": "reader@example.test",
+      "is_default": true,
+      "created_at": "2026-01-02T03:04:05.000Z"
+    }
+  ]
+}

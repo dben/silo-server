@@ -51,6 +51,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/dialogue/companion"
 	"github.com/Silo-Server/silo-server/internal/directconn"
 	"github.com/Silo-Server/silo-server/internal/downloads"
+	"github.com/Silo-Server/silo-server/internal/ebookmail"
 	evt "github.com/Silo-Server/silo-server/internal/events"
 	"github.com/Silo-Server/silo-server/internal/historyimport"
 	"github.com/Silo-Server/silo-server/internal/httpstream"
@@ -3149,6 +3150,18 @@ func newChiRouter(deps Dependencies) chi.Router {
 		v2deps.EbookConfig = ebookReaderHandler
 		v2deps.EbookFiles = ebookReaderHandler
 		v2deps.EbookAnnotations = ebookReaderHandler
+		if deps.DB != nil && settingsRepo != nil && userRepo != nil {
+			v2deps.EbookEmailFiles = ebookReaderHandler
+			v2deps.EbookEmail = ebookmail.NewService(ebookmail.NewStore(deps.DB), mail.NewSMTPSender(settingsRepo),
+				func(ctx context.Context, userID int) (bool, error) {
+					user, err := userRepo.GetByID(ctx, userID)
+					if err != nil {
+						return false, err
+					}
+					effective, err := access.EffectivePolicyForUser(ctx, user, accessGroupStore)
+					return effective.EbookEmailAllowed, err
+				})
+		}
 	}
 	if diagnosticsHandler != nil {
 		v2deps.DiagnosticsIngress = diagnosticsHandler

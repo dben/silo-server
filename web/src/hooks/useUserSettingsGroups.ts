@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 
+import { ebookEmailAvailable as ebookEmailUsable } from "@/api/v2/ebookEmail";
 import { userApiKeysEnabled } from "@/api/v2/personalApiKeys";
+import { useEbookEmailCapability } from "@/hooks/queries/ebookEmail";
 import { usePersonalApiKeyScopes, usePersonalApiKeys } from "@/hooks/queries/personalApiKeys";
 import { useRequestFeatureStatus } from "@/hooks/queries/useRequests";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
@@ -23,6 +25,7 @@ export function useUserSettingsGroups(): UserSettingsNavGroup[] {
     Boolean(profile) && !scopes.isPending && scopes.data?.available !== false && !userKeysEnabled,
   );
   const holdsKeys = (keys.data?.pages[0]?.items.length ?? 0) > 0;
+  const ebookEmailAvailable = ebookEmailUsable(useEbookEmailCapability().data);
   // The labels are translated when built, so a language change rebuilds them.
   const language = useAppLanguage();
 
@@ -32,8 +35,9 @@ export function useUserSettingsGroups(): UserSettingsNavGroup[] {
         canManageProfiles,
         requestsEnabled,
         apiKeys: { userKeysEnabled, holdsKeys },
+        ebookEmailAvailable,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `language` changes what t() returns inside.
-    [canManageProfiles, requestsEnabled, userKeysEnabled, holdsKeys, language],
+    [canManageProfiles, requestsEnabled, userKeysEnabled, holdsKeys, ebookEmailAvailable, language],
   );
 }

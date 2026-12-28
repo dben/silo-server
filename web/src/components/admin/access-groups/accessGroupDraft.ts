@@ -29,6 +29,7 @@ export function storedGroupBody(group: AccessGroup): AccessGroupInput {
     max_profiles: group.max_profiles,
     allowed_permissions: group.allowed_permissions,
     requests_allowed: group.requests_allowed,
+    ebook_email_allowed: group.ebook_email_allowed,
     is_default: group.is_default,
   };
 }

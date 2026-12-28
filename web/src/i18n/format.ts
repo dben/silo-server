@@ -7,7 +7,6 @@ import {
 } from "react-intl";
 import type { ReactNode } from "react";
 
-import type { MessageKey } from "@/locales/keys";
 import { getAppLocale, interfaceDirection } from "@/lib/appLocale";
 import {
   ADMIN_MESSAGE_PREFIX,
@@ -22,6 +21,7 @@ import {
   subscribeExtraRequest,
   type Messages,
 } from "./catalog";
+import type { MessageKey } from "./pendingMessages";
 
 /** Values for a plain-text message. */
 export type TextValues = Record<string, PrimitiveType>;

@@ -38,6 +38,8 @@ var loggedTables = []string{"activity_log", "operational_logs", "policy_decision
 	"media_transfers",
 	// Files being sent: nothing is being sent by a server just restored.
 	"download_transfers",
+	// Outcomes of ebook emails, kept a week: a send does not outlive its server.
+	"ebook_email_deliveries",
 	// Writes to the live Meilisearch index: a restore forces a rebuild, whose
 	// publish deletes the rows.
 	"catalog_search_unconfirmed_writes", tableIntroFingerprints, tableMarkerPackingCursor,
@@ -94,7 +96,7 @@ var restoredDataTables = strings.Fields(`
 	abs_bookmarks abs_ereader_devices abs_hidden_continue_series access_groups admin_dashboard_layouts admin_playback_history ai_usage_daily anime_ids
 	audiobook_chapter_overrides audiobook_series book_info_files autoscan_settings autoscan_sources client_diagnostic_reports custom_overlay_items custom_overlays dashboard_metric_daily
 	dashboard_node_egress_daily download_artifacts
-	download_subscriptions downloaded_subtitles downloads ebook_reader_annotations ebook_reader_config
+	download_subscriptions downloaded_subtitles downloads ebook_email_destinations ebook_reader_annotations ebook_reader_config
 	ebook_reader_progress ebook_series embedded_subtitle_tracks episode_availability
 	episode_catalog_entries episode_libraries episode_localizations episodes external_subtitle_timings
 	history_import_user_mappings item_availability item_people item_theme_songs item_videos

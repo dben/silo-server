@@ -34,6 +34,7 @@ type GroupPolicy struct {
 	MaxProfiles                int      // household profiles per account; at least 1
 	AllowedPermissions         []string // nil = all assignable
 	RequestsAllowed            bool
+	EbookEmailAllowed          bool // off unless the group turns it on; no account override
 }
 
 // EffectiveUserPolicy is the fully resolved policy for an account: every field
@@ -56,6 +57,7 @@ type EffectiveUserPolicy struct {
 	MaxProfiles                int
 	Permissions                []string
 	RequestsAllowed            bool
+	EbookEmailAllowed          bool // the group's own; no account overrides it
 }
 
 // AdminPolicy is the policy under an admin account's own overrides: full
@@ -65,6 +67,7 @@ type EffectiveUserPolicy struct {
 func AdminPolicy() GroupPolicy {
 	policy := NoGroupPolicy()
 	policy.DownloadTranscodeAllowed = true
+	policy.EbookEmailAllowed = true
 	return policy
 }
 
@@ -79,8 +82,9 @@ const DefaultMaxProfiles = 5
 // defaults to false because that was the old column default on users (and is
 // the seeded Default Group's value), so an account that never had the gate
 // turned on does not silently gain it. MaxProfiles is DefaultMaxProfiles, the
-// limit such an account always had: profiles were never unlimited. Admins use
-// AdminPolicy instead.
+// limit such an account always had: profiles were never unlimited.
+// EbookEmailAllowed is false because an administrator turns it on per group.
+// Admins use AdminPolicy instead.
 func NoGroupPolicy() GroupPolicy {
 	return GroupPolicy{
 		LibraryIDs:                 nil,
@@ -157,6 +161,7 @@ func ApplyGroupPolicy(user *models.User, group *GroupPolicy) EffectiveUserPolicy
 		MaxProfiles:                inheritInt(user.MaxProfiles, base.MaxProfiles),
 		Permissions:                cloneStrings(user.Permissions),
 		RequestsAllowed:            inheritBool(user.RequestsAllowed, base.RequestsAllowed),
+		EbookEmailAllowed:          base.EbookEmailAllowed,
 	}
 	if group != nil && group.AllowedPermissions != nil {
 		effective.Permissions = intersectStrings(user.Permissions, group.AllowedPermissions)
@@ -344,6 +349,7 @@ func WiderThan(policy, limit EffectiveUserPolicy) []PolicyWidening {
 	allowed("transcode_allowed", policy.TranscodeAllowed, limit.TranscodeAllowed)
 	allowed("audio_transcode_allowed", policy.AudioTranscodeAllowed, limit.AudioTranscodeAllowed)
 	allowed("requests_allowed", policy.RequestsAllowed, limit.RequestsAllowed)
+	allowed("ebook_email_allowed", policy.EbookEmailAllowed, limit.EbookEmailAllowed)
 	granted := map[string]bool{}
 	for _, p := range limit.Permissions {
 		granted[strings.TrimSpace(p)] = true

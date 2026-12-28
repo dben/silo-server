@@ -8404,6 +8404,155 @@
       "body_file": "ebook_config_saved.json"
     },
     {
+      "name": "ebook_email_capability",
+      "operation_id": "getEbookEmailCapability",
+      "scenario": "An account that may email ebooks reads the sender address to approve at its e-reader's service.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/capabilities/ebook-email",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "private, no-cache",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/EbookEmailCapability",
+      "body_file": "ebook_email_capability.json"
+    },
+    {
+      "name": "ebook_email_destination_created",
+      "operation_id": "createEbookEmailDestination",
+      "scenario": "A new address answers with its resource.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/ebook-email/destinations",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"name\":\"Kobo\",\"address\":\"kobo@example.test\"}"
+      },
+      "expected_status": 201,
+      "response_headers": {
+        "Content-Type": "application/json",
+        "Location": "/api/v2/ebook-email/destinations/42"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/EbookEmailDestination",
+      "body_file": "ebook_email_destination_created.json"
+    },
+    {
+      "name": "ebook_email_destination_duplicate",
+      "operation_id": "createEbookEmailDestination",
+      "scenario": "An address the profile already saved is refused on its field.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/ebook-email/destinations",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"name\":\"Kindle\",\"address\":\"reader@example.test\"}"
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "ebook_email_destination_duplicate.json"
+    },
+    {
+      "name": "ebook_email_destinations",
+      "operation_id": "listEbookEmailDestinations",
+      "scenario": "The profile's saved addresses, one of them the default.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/ebook-email/destinations",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/CollectionEbookEmailDestination",
+      "body_file": "ebook_email_destinations.json"
+    },
+    {
+      "name": "ebook_email_failed",
+      "operation_id": "getEbookEmailDelivery",
+      "scenario": "A finished delivery names why it failed.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/ebook-email/deliveries/3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "private, no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/EbookEmailDelivery",
+      "body_file": "ebook_email_failed.json"
+    },
+    {
+      "name": "ebook_email_sent",
+      "operation_id": "sendEbookEmail",
+      "scenario": "A send is accepted and polled for its outcome.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/ebook-email/deliveries",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"delivery_id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"content_id\":\"book-one\",\"file_id\":\"12\",\"destination_id\":\"41\"}"
+      },
+      "expected_status": 202,
+      "response_headers": {
+        "Content-Type": "application/json",
+        "Location": "/api/v2/ebook-email/deliveries/3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "Retry-After": "2"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/EbookEmailDelivery",
+      "body_file": "ebook_email_sent.json"
+    },
+    {
+      "name": "ebook_email_unknown_destination",
+      "operation_id": "sendEbookEmail",
+      "scenario": "An address of another profile is not found.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/ebook-email/deliveries",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"delivery_id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"content_id\":\"book-one\",\"file_id\":\"12\",\"destination_id\":\"99\"}"
+      },
+      "expected_status": 404,
+      "response_headers": {
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "ebook_email_unknown_destination.json"
+    },
+    {
       "name": "ebook_progress_absent",
       "operation_id": "getEbookProgress",
       "scenario": "An accessible ebook without a saved position omits progress.",

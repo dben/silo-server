@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -41,7 +42,13 @@ const (
 	SettingFromName     = "email.from_name"
 )
 
+// sendTimeout bounds connecting and signing in, and sending a message without
+// attachments.
 const sendTimeout = 30 * time.Second
+
+// minAttachmentRate is the slowest upload, in bytes a second, that a message
+// with attachments is given time for.
+const minAttachmentRate = 100 << 10
 
 // Security modes for email.smtp_security.
 const (
@@ -60,6 +67,13 @@ var ErrNotConfigured = errors.New("email is not configured")
 // have accepted the message before the failure.
 var ErrNotSent = errors.New("email was not sent")
 
+// ErrRejected marks a Send failure where the mail server answered with a
+// refusal, so the message was not accepted.
+var ErrRejected = errors.New("the mail server refused the email")
+
+// ErrTooLarge marks a refusal for the message's size.
+var ErrTooLarge = errors.New("the email is larger than the mail server accepts")
+
 // Message is one outbound email. At least one body variant is required; when
 // both are set the message is sent as multipart/alternative.
 type Message struct {
@@ -73,6 +87,18 @@ type Message struct {
 	Headers map[string]string
 	// Inline holds images the HTML body references as cid:<ContentID>.
 	Inline []InlineImage
+	// Attachments are files sent with the message. They lengthen the time
+	// Send may take: see SendTimeout.
+	Attachments []Attachment
+}
+
+// Attachment is a file sent with a message. It is read as it is sent, so a
+// large file is not held in memory.
+type Attachment struct {
+	Filename    string
+	ContentType string
+	Content     io.ReadSeeker
+	Size        int64
 }
 
 // InlineImage is an image embedded in the message rather than linked, so it
@@ -111,6 +137,16 @@ type SMTPSender struct {
 // NewSMTPSender creates the shared SMTP sender.
 func NewSMTPSender(settings SettingReader) *SMTPSender {
 	return &SMTPSender{settings: settings}
+}
+
+// FromAddress is the address every message is sent from, or ErrNotConfigured
+// when email is off.
+func (s *SMTPSender) FromAddress(ctx context.Context) (string, error) {
+	cfg, err := s.loadConfig(ctx)
+	if err != nil {
+		return "", err
+	}
+	return cfg.fromAddress, nil
 }
 
 type smtpConfig struct {
@@ -203,6 +239,22 @@ func (s *SMTPSender) Enabled(ctx context.Context) bool {
 	return err == nil
 }
 
+// encodedSize is about what a file takes in a message: base64 with line breaks.
+func encodedSize(size int64) int64 { return size/3*4 + size/3*4/38 + 1024 }
+
+func attachmentBytes(msg Message) int64 {
+	var total int64
+	for _, a := range msg.Attachments {
+		total += encodedSize(a.Size)
+	}
+	return total
+}
+
+// SendTimeout is how long the message may take to send once connected.
+func SendTimeout(msg Message) time.Duration {
+	return sendTimeout + time.Duration(attachmentBytes(msg)/minAttachmentRate)*time.Second
+}
+
 // Send delivers one message over SMTP.
 func (s *SMTPSender) Send(ctx context.Context, msg Message) (err error) {
 	cfg, err := s.loadConfig(ctx)
@@ -225,23 +277,62 @@ func (s *SMTPSender) Send(ctx context.Context, msg Message) (err error) {
 		return errors.Join(ErrNotSent, fmt.Errorf("smtp client: %w", err))
 	}
 
-	sendCtx, cancel := context.WithTimeout(ctx, sendTimeout)
+	dialCtx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	// Dial and send separately, so a failure to connect or authenticate is
 	// known not to have delivered anything.
-	conn, err := client.DialToSMTPClientWithContext(sendCtx)
+	conn, err := client.DialToSMTPClientWithContext(dialCtx)
 	if err != nil {
 		return errors.Join(ErrNotSent, fmt.Errorf("smtp dial: %w", err))
 	}
+	aborted := false
 	defer func() {
-		if closeErr := client.CloseWithSMTPClient(conn); closeErr != nil {
+		if aborted {
+			return
+		}
+		// A server that accepted the message and then hung up still has it.
+		if closeErr := client.CloseWithSMTPClient(conn); closeErr != nil && !message.IsDelivered() {
 			err = errors.Join(err, fmt.Errorf("smtp close: %w", closeErr))
 		}
 	}()
-	if err := client.SendWithSMTPClient(conn, message); err != nil {
-		return fmt.Errorf("smtp send: %w", err)
+	if size := attachmentBytes(msg); size > 0 {
+		// The server's own limit spares an upload it would only refuse.
+		if ok, param := conn.Extension("SIZE"); ok {
+			if limit, parseErr := strconv.ParseInt(param, 10, 64); parseErr == nil && limit > 0 && size > limit {
+				return errors.Join(ErrNotSent, ErrTooLarge)
+			}
+		}
+	}
+	// The connection's deadline is the client's timeout, counted again from
+	// the start of the send.
+	if err := gomail.WithTimeout(SendTimeout(msg))(client); err != nil {
+		return errors.Join(ErrNotSent, fmt.Errorf("smtp timeout: %w", err))
+	}
+	if err := client.SendWithSMTPClient(conn, message); err != nil && !message.IsDelivered() {
+		if sendErr, ok := errors.AsType[*gomail.SendError](err); ok && sendErr.Reason == gomail.ErrWriteContent {
+			// The message is half written. QUIT would end it first, and the
+			// server would deliver what it has, so drop the connection.
+			aborted = true
+			_ = conn.Close()
+			return errors.Join(ErrNotSent, fmt.Errorf("smtp send: %w", err))
+		}
+		return fmt.Errorf("smtp send: %w", classifyRefusal(err))
 	}
 	return nil
+}
+
+// classifyRefusal adds ErrTooLarge or ErrRejected to a failure the mail server
+// answered with.
+func classifyRefusal(err error) error {
+	sendErr, ok := errors.AsType[*gomail.SendError](err)
+	if !ok || sendErr.ErrorCode() == 0 {
+		return err
+	}
+	enhanced := sendErr.EnhancedStatusCode()
+	if enhanced == "5.3.4" || enhanced == "5.2.3" || (enhanced == "" && sendErr.ErrorCode() == 552) {
+		return errors.Join(ErrTooLarge, err)
+	}
+	return errors.Join(ErrRejected, err)
 }
 
 func buildMessage(cfg *smtpConfig, msg Message) (*gomail.Msg, error) {
@@ -277,6 +368,9 @@ func buildMessage(cfg *smtpConfig, msg Message) (*gomail.Msg, error) {
 		); err != nil {
 			return nil, fmt.Errorf("embed %s: %w", image.Filename, err)
 		}
+	}
+	for _, a := range msg.Attachments {
+		message.AttachReadSeeker(a.Filename, a.Content, gomail.WithFileContentType(gomail.ContentType(a.ContentType)))
 	}
 	return message, nil
 }

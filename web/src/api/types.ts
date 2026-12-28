@@ -2404,6 +2404,8 @@ export interface AccessGroup {
   max_profiles: number;
   allowed_permissions: string[] | null;
   requests_allowed: boolean;
+  /** Members may email ebooks to addresses they save. */
+  ebook_email_allowed: boolean;
   is_default: boolean;
   member_count: number;
   created_at: string;
@@ -2427,6 +2429,7 @@ export interface AccessGroupInput {
   max_profiles?: number;
   allowed_permissions?: string[] | null;
   requests_allowed?: boolean;
+  ebook_email_allowed?: boolean;
   is_default?: boolean;
 }
 

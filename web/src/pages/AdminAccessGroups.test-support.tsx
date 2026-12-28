@@ -23,6 +23,7 @@ export const GROUP = {
   max_profiles: 5,
   allowed_permissions: [] as string[],
   requests_allowed: false,
+  ebook_email_allowed: false,
   is_default: true,
   member_count: 3,
   created_at: "2026-07-02T12:00:00Z",

@@ -1867,6 +1867,7 @@ func fixtureCases() []fixtureCase {
 			method:   http.MethodPost, path: "/api/v2/admin/insights/wrapped/invitation", headers: actingRequestAdmin, body: `{"year":2026,"tz":"UTC","action":"dismiss"}`,
 			status: http.StatusOK, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/WrappedInvitation"},
 	)
+	cases = append(cases, ebookEmailFixtureCases()...)
 	return cases
 }
 
@@ -2313,6 +2314,8 @@ func fixtureDeps() Dependencies {
 	deps.DownloadManifests = &fakeDownloadManifests{row: syntheticDownloadManifest(), page: downloads.ManifestPage{Items: []*downloads.OfflineManifest{syntheticDownloadManifest()}, Skipped: []downloads.SkippedManifest{{DownloadID: "revoked", Reason: "revoked"}}}}
 	deps.EbookProgress = &fakeEbookProgress{}
 	deps.EbookConfig = &fakeEbookConfig{}
+	deps.EbookEmail = fakeEbookEmail{}
+	deps.EbookEmailFiles = fakeEbookEmailFiles{}
 	deps.EbookAnnotations = &fakeEbookAnnotations{}
 	deps.ProgressBootstrap = &fakeBootstrap{}
 	sharedCollection := fixtureCollectionView()
