@@ -1,5 +1,5 @@
-// Package ebookmail emails ebooks to the addresses a profile saved for its
-// e-readers (docs/architecture/ebook-email.md).
+// Package ebookmail emails ebooks to the addresses a profile saved
+// (docs/architecture/ebook-email.md).
 package ebookmail
 
 import (
@@ -16,8 +16,7 @@ import (
 )
 
 const (
-	// MaxAttachmentBytes is the largest book sent. Kindle takes 50 MB by
-	// email, and few mail servers take more.
+	// MaxAttachmentBytes is the largest book sent. Few mail servers take more.
 	MaxAttachmentBytes = 50 << 20
 	// MaxDestinations is how many addresses one profile may save.
 	MaxDestinations = 10

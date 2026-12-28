@@ -91,21 +91,21 @@ func TestDestinationDefaultDB(t *testing.T) {
 			t.Errorf("%s: default = %v, want %v", step, got, want)
 		}
 	}
-	kindle := add("Kindle", "a@example.test", false)
-	expect("first address", "Kindle")
-	kobo := add("Kobo", "b@example.test", true)
-	expect("new default", "Kobo")
-	if _, err := svc.UpdateDestination(ctx, owner, kobo.ID, DestinationPatch{IsDefault: new(false)}); !errors.Is(err, ErrDefaultRequired) {
+	work := add("Work", "a@example.test", false)
+	expect("first address", "Work")
+	home := add("Home", "b@example.test", true)
+	expect("new default", "Home")
+	if _, err := svc.UpdateDestination(ctx, owner, home.ID, DestinationPatch{IsDefault: new(false)}); !errors.Is(err, ErrDefaultRequired) {
 		t.Errorf("clearing the default = %v, want ErrDefaultRequired", err)
 	}
-	if _, err := svc.UpdateDestination(ctx, owner, kindle.ID, DestinationPatch{IsDefault: new(true)}); err != nil {
+	if _, err := svc.UpdateDestination(ctx, owner, work.ID, DestinationPatch{IsDefault: new(true)}); err != nil {
 		t.Fatal(err)
 	}
-	expect("moved default", "Kindle")
-	if err := svc.DeleteDestination(ctx, owner, kindle.ID); err != nil {
+	expect("moved default", "Work")
+	if err := svc.DeleteDestination(ctx, owner, work.ID); err != nil {
 		t.Fatal(err)
 	}
-	expect("deleted default", "Kobo")
+	expect("deleted default", "Home")
 	if _, err := svc.CreateDestination(ctx, owner, "Again", "B@example.test", false); !errors.Is(err, ErrDuplicateAddress) {
 		t.Errorf("saving an address twice = %v, want ErrDuplicateAddress", err)
 	}
@@ -116,7 +116,7 @@ func TestSendDB(t *testing.T) {
 	allowed := true
 	svc, pool, owner := testService(t, sender, &allowed)
 	ctx := t.Context()
-	d, err := svc.CreateDestination(ctx, owner, "Kindle", "reader@example.test", false)
+	d, err := svc.CreateDestination(ctx, owner, "Work", "reader@example.test", false)
 	if err != nil {
 		t.Fatal(err)
 	}

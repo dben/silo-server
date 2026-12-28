@@ -16,17 +16,17 @@ export const EBOOK_EMAIL_FAILURES: Record<
   NonNullable<EbookEmailDelivery["failure"]>,
   MessageKey
 > = {
-  too_large: "web.detail.ebookEmail.failure.tooLarge",
-  rejected: "web.detail.ebookEmail.failure.rejected",
-  not_sent: "web.detail.ebookEmail.failure.notSent",
-  uncertain: "web.detail.ebookEmail.failure.uncertain",
-  interrupted: "web.detail.ebookEmail.failure.uncertain",
-  unreadable: "web.detail.ebookEmail.failure.unreadable",
+  too_large: "web.detail.ebookEmail.tooLarge",
+  rejected: "web.detail.ebookEmail.sendFailed",
+  not_sent: "web.detail.ebookEmail.sendFailed",
+  uncertain: "web.detail.ebookEmail.uncertain",
+  interrupted: "web.detail.ebookEmail.uncertain",
+  unreadable: "web.detail.ebookEmail.sendFailed",
 };
 
 /**
- * The file to email: EPUB first, since every e-reader service takes it, then a
- * Kindle file the server converts to EPUB, then PDF, whose pages don't reflow.
+ * The file to email: EPUB first, then a file the server converts to EPUB, then PDF,
+ * whose pages don't reflow.
  */
 export function ebookEmailVersion(
   versions: readonly FileVersion[],
@@ -52,7 +52,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Emails a book and waits for the outcome. Resolves with the finished delivery,
- * or null when the send started and its outcome couldn't be read. Rejects when
+ * or null when the send may have started and its outcome couldn't be read. Rejects when
  * the server refused it. The server ends every delivery within its own
  * deadline, so the wait ends too.
  */
@@ -73,7 +73,12 @@ export async function emailEbook(
     if (error instanceof V2ProblemError) throw error;
     // The answer was lost, so the send may have started. The same id can't
     // send the book twice.
-    delivery = await sendEbookEmail(body, profileContext);
+    try {
+      delivery = await sendEbookEmail(body, profileContext);
+    } catch (retryError) {
+      if (retryError instanceof V2ProblemError) throw retryError;
+      return null;
+    }
   }
   let errors = 0;
   for (let polls = 0; !delivery.terminal; polls += 1) {

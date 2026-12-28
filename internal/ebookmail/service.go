@@ -26,8 +26,8 @@ func NewService(store *Store, sender Sender, allowed func(context.Context, int) 
 }
 
 // Capability reports what the account may do. The sender address is told only
-// to an account that may send, which has to approve it at its e-reader's
-// service.
+// to an account that may send, which may have to approve it where it receives
+// the books.
 func (s *Service) Capability(ctx context.Context, userID int) (Capability, error) {
 	from, err := s.sender.FromAddress(ctx)
 	if err != nil && !errors.Is(err, mail.ErrNotConfigured) {

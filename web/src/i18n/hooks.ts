@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { IntlContext, type IntlShape } from "react-intl";
 
+import type { MessageKey } from "@/locales/keys";
 import { adminLoadFailure, requestAdminMessages, subscribeAdminRequest } from "./catalog";
 import {
   adminMessagesReady,
@@ -11,7 +12,6 @@ import {
   type RichValues,
   type TextValues,
 } from "./format";
-import type { MessageKey } from "./pendingMessages";
 
 /** Formats a message id; rich values (web-only keys with tags) return React nodes. */
 export interface Translate {

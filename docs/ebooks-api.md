@@ -116,8 +116,8 @@ All operations check current item access before reaching scoped annotation stora
 
 ## Ebook email
 
-Emails a library book to an address the acting profile saved, such as a Kindle's or a Kobo's.
-[Emailing ebooks to an e-reader](architecture/ebook-email.md) explains the rules.
+Emails a library book to an address the acting profile saved.
+[Emailing ebooks](architecture/ebook-email.md) explains the rules.
 
 | Operation | Method and path |
 | --- | --- |
@@ -130,7 +130,7 @@ Emails a library book to an address the acting profile saved, such as a Kindle's
 | getEbookEmailDelivery | GET `/api/v2/ebook-email/deliveries/{delivery_id}` |
 
 Offer the feature when the capability's `state` is `available` and `allowed` is true. It then
-includes `from_address`, the sender to approve at the e-reader's service. `source_formats` and
+includes `from_address`, the sender, for services that take mail only from approved ones. `source_formats` and
 `max_attachment_bytes` tell which files can be sent, and `max_destinations` how many addresses a
 profile may save.
 

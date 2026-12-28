@@ -34,7 +34,7 @@ func (fakeEbookEmail) Capability(context.Context, int) (ebookmail.Capability, er
 	return ebookmail.Capability{Configured: true, Allowed: true, FromAddress: "silo@example.test"}, nil
 }
 func (fakeEbookEmail) Destinations(context.Context, ebookmail.Owner) ([]ebookmail.Destination, error) {
-	return []ebookmail.Destination{{ID: "41", Name: "Kindle", Address: "reader@example.test", IsDefault: true, CreatedAt: ebookEmailFixtureTime}}, nil
+	return []ebookmail.Destination{{ID: "41", Name: "Work", Address: "reader@example.test", IsDefault: true, CreatedAt: ebookEmailFixtureTime}}, nil
 }
 func (fakeEbookEmail) CreateDestination(_ context.Context, _ ebookmail.Owner, name, address string, isDefault bool) (ebookmail.Destination, error) {
 	if address == "reader@example.test" {
@@ -50,11 +50,11 @@ func (fakeEbookEmail) Send(_ context.Context, _ ebookmail.Owner, req ebookmail.S
 	if req.DestinationID != "41" {
 		return ebookmail.Delivery{}, ebookmail.ErrDestinationNotFound
 	}
-	return ebookmail.Delivery{ID: req.DeliveryID, ContentID: req.ContentID, FileID: req.FileID, DestinationID: "41", DestinationName: "Kindle",
+	return ebookmail.Delivery{ID: req.DeliveryID, ContentID: req.ContentID, FileID: req.FileID, DestinationID: "41", DestinationName: "Work",
 		State: ebookmail.StateRunning, CreatedAt: ebookEmailFixtureTime}, nil
 }
 func (fakeEbookEmail) Delivery(_ context.Context, _ ebookmail.Owner, id string) (ebookmail.Delivery, error) {
-	return ebookmail.Delivery{ID: id, ContentID: "book-one", FileID: 12, DestinationID: "41", DestinationName: "Kindle",
+	return ebookmail.Delivery{ID: id, ContentID: "book-one", FileID: 12, DestinationID: "41", DestinationName: "Work",
 		State: ebookmail.StateFailed, Failure: ebookmail.FailureTooLarge, CreatedAt: ebookEmailFixtureTime, FinishedAt: new(ebookEmailFixtureTime.Add(9 * time.Second))}, nil
 }
 
@@ -65,10 +65,10 @@ func ebookEmailFixtureCases() []fixtureCase {
 		return `{"delivery_id":"` + delivery + `","content_id":"book-one","file_id":"12","destination_id":"` + destination + `"}`
 	}
 	return []fixtureCase{
-		{name: "ebook_email_capability", operationID: "getEbookEmailCapability", method: "GET", path: Prefix + "/capabilities/ebook-email", headers: viewer, status: 200, schema: "#/components/schemas/EbookEmailCapability", assertHeaders: []string{"Content-Type", "Cache-Control"}, scenario: "An account that may email ebooks reads the sender address to approve at its e-reader's service."},
+		{name: "ebook_email_capability", operationID: "getEbookEmailCapability", method: "GET", path: Prefix + "/capabilities/ebook-email", headers: viewer, status: 200, schema: "#/components/schemas/EbookEmailCapability", assertHeaders: []string{"Content-Type", "Cache-Control"}, scenario: "An account that may email ebooks reads the address books are sent from."},
 		{name: "ebook_email_destinations", operationID: "listEbookEmailDestinations", method: "GET", path: ebookEmailDestinationsPath, headers: viewer, status: 200, schema: "#/components/schemas/CollectionEbookEmailDestination", assertHeaders: []string{"Content-Type"}, scenario: "The profile's saved addresses, one of them the default."},
-		{name: "ebook_email_destination_created", operationID: "createEbookEmailDestination", method: "POST", path: ebookEmailDestinationsPath, headers: viewer, body: `{"name":"Kobo","address":"kobo@example.test"}`, status: 201, schema: "#/components/schemas/EbookEmailDestination", assertHeaders: []string{"Content-Type", "Location"}, scenario: "A new address answers with its resource."},
-		{name: "ebook_email_destination_duplicate", operationID: "createEbookEmailDestination", method: "POST", path: ebookEmailDestinationsPath, headers: viewer, body: `{"name":"Kindle","address":"reader@example.test"}`, status: 422, schema: "#/components/schemas/Problem", assertHeaders: []string{"Content-Type"}, scenario: "An address the profile already saved is refused on its field."},
+		{name: "ebook_email_destination_created", operationID: "createEbookEmailDestination", method: "POST", path: ebookEmailDestinationsPath, headers: viewer, body: `{"name":"Home","address":"home@example.test"}`, status: 201, schema: "#/components/schemas/EbookEmailDestination", assertHeaders: []string{"Content-Type", "Location"}, scenario: "A new address answers with its resource."},
+		{name: "ebook_email_destination_duplicate", operationID: "createEbookEmailDestination", method: "POST", path: ebookEmailDestinationsPath, headers: viewer, body: `{"name":"Work","address":"reader@example.test"}`, status: 422, schema: "#/components/schemas/Problem", assertHeaders: []string{"Content-Type"}, scenario: "An address the profile already saved is refused on its field."},
 		{name: "ebook_email_sent", operationID: "sendEbookEmail", method: "POST", path: ebookEmailDeliveriesPath, headers: viewer, body: send("41"), status: 202, schema: "#/components/schemas/EbookEmailDelivery", assertHeaders: []string{"Content-Type", "Location", "Retry-After"}, scenario: "A send is accepted and polled for its outcome."},
 		{name: "ebook_email_unknown_destination", operationID: "sendEbookEmail", method: "POST", path: ebookEmailDeliveriesPath, headers: viewer, body: send("99"), status: 404, schema: "#/components/schemas/Problem", assertHeaders: []string{"Content-Type"}, scenario: "An address of another profile is not found."},
 		{name: "ebook_email_failed", operationID: "getEbookEmailDelivery", method: "GET", path: ebookEmailDeliveriesPath + "/" + delivery, headers: viewer, status: 200, schema: "#/components/schemas/EbookEmailDelivery", assertHeaders: []string{"Content-Type", "Cache-Control"}, scenario: "A finished delivery names why it failed."},

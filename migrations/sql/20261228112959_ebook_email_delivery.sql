@@ -1,6 +1,6 @@
 -- +goose Up
--- Emailing ebooks to an e-reader (docs/architecture/ebook-email.md). An access
--- group lets its members use it; every existing group starts without it.
+-- Emailing ebooks (docs/architecture/ebook-email.md). An access group lets its
+-- members use it; every existing group starts without it.
 ALTER TABLE access_groups ADD COLUMN ebook_email_allowed boolean NOT NULL DEFAULT false;
 
 -- +goose StatementBegin

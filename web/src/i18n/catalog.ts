@@ -1,6 +1,6 @@
 import type { MessageFormatElement } from "react-intl";
 
-import { pendingMessage, type MessageKey } from "./pendingMessages";
+import type { MessageKey } from "@/locales/keys";
 
 /** A generated catalog: message id → precompiled ICU AST. */
 export type Messages = Partial<Record<string, MessageFormatElement[]>>;
@@ -108,7 +108,7 @@ function loadAdminEnglish(): Promise<void> {
  * lazy-route extra or admin message is undefined until its part has loaded.
  */
 export function englishMessage(id: MessageKey): MessageFormatElement[] | undefined {
-  return english[id] ?? extraEnglish?.[id] ?? adminEnglish?.[id] ?? pendingMessage(id);
+  return english[id] ?? extraEnglish?.[id] ?? adminEnglish?.[id];
 }
 
 /** Whether the English extra part is loaded, so lazy-route text can render. */

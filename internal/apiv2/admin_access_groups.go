@@ -40,7 +40,7 @@ type AdminAccessGroup struct {
 	MaxProfiles                int      `json:"max_profiles" minimum:"1" doc:"Household profiles each member account may have, unless the account overrides it"`
 	AllowedPermissions         []string `json:"allowed_permissions" nullable:"true"`
 	RequestsAllowed            bool     `json:"requests_allowed"`
-	EbookEmailAllowed          bool     `json:"ebook_email_allowed" required:"false" doc:"Whether members may email ebooks to their e-readers; off for a new group. Servers that predate it omit this"`
+	EbookEmailAllowed          bool     `json:"ebook_email_allowed" required:"false" doc:"Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this"`
 	IsDefault                  bool     `json:"is_default"`
 	CreatedAt                  Instant  `json:"created_at"`
 	UpdatedAt                  Instant  `json:"updated_at"`
@@ -85,7 +85,7 @@ type AdminAccessGroupBody struct {
 	MaxProfiles                *int      `json:"max_profiles,omitempty" minimum:"1" doc:"Household profiles each member account may have; 5 when a new group omits it"`
 	AllowedPermissions         *[]string `json:"allowed_permissions,omitempty" nullable:"true"`
 	RequestsAllowed            *bool     `json:"requests_allowed,omitempty"`
-	EbookEmailAllowed          *bool     `json:"ebook_email_allowed,omitempty" doc:"Whether members may email ebooks to their e-readers; false when a new group omits it"`
+	EbookEmailAllowed          *bool     `json:"ebook_email_allowed,omitempty" doc:"Whether members may email ebooks to the addresses they save; false when a new group omits it"`
 	IsDefault                  *bool     `json:"is_default,omitempty"`
 }
 type AdminAccessGroupCreateInput struct {

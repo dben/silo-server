@@ -491,10 +491,10 @@ const USER_SETTINGS_GROUPS: UserSettingsNavGroupSource[] = [
         path: "ebook-email",
         label: "web.settings.ebookEmail.title",
         icon: Send,
-        description: "web.settings.nav.ebookEmail.description",
-        keywords: ["kindle", "kobo", "ereader", "ebook", "book", "send", "address", "sender"],
+        description: "web.settings.ebookEmail.description",
+        keywords: ["ebook", "book", "send", "address", "sender"],
         settings: [
-          "web.settings.ebookEmail.list.title",
+          "web.settings.ebookEmail.addresses",
           "web.settings.ebookEmail.sender.title",
           "web.settings.notifications.email.addAddress",
         ],

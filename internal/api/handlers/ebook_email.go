@@ -15,11 +15,11 @@ import (
 	"github.com/Silo-Server/silo-server/internal/models"
 )
 
-// ErrEbookEmailFormat refuses a file no e-reader service takes by email.
+// ErrEbookEmailFormat refuses a file in a format Silo does not email.
 var ErrEbookEmailFormat = errors.New("this ebook format cannot be emailed")
 
 // EbookEmailFormats lists the source formats that can be emailed now: EPUB and
-// PDF as they are, and Kindle files while the server converts them to EPUB.
+// PDF as they are, and MOBI, AZW and AZW3 while the server converts them to EPUB.
 func (h *EbookReaderHandler) EbookEmailFormats(ctx context.Context) []string {
 	formats := []string{"epub", "pdf"}
 	if h != nil && h.Conversion.active(ctx) {

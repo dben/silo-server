@@ -54,7 +54,7 @@ export default function EmailEbookButton({
       >
         <Link to={SETTINGS_HREF}>
           <Send className="h-4 w-4 shrink-0" />
-          <span className="truncate">{t("web.detail.ebookEmail.emailToEreader")}</span>
+          <span className="truncate">{t("web.detail.ebookEmail.email")}</span>
         </Link>
       </Button>
     );
@@ -88,8 +88,8 @@ export default function EmailEbookButton({
             variant="secondary"
             className="border-foreground/15 h-10 shrink-0 rounded-s-none rounded-e-full border-s ps-2.5 pe-3 md:h-9"
             disabled={send.isPending}
-            aria-label={t("web.detail.ebookEmail.chooseAddress")}
-            title={t("web.detail.ebookEmail.chooseAddress")}
+            aria-label={t("web.settings.ebookEmail.addresses")}
+            title={t("web.settings.ebookEmail.addresses")}
           >
             <ChevronDown className="h-4 w-4" />
           </Button>
@@ -112,7 +112,7 @@ export default function EmailEbookButton({
           <DropdownMenuItem asChild>
             <Link to={SETTINGS_HREF}>
               <Settings2 className="size-4" />
-              {t("web.detail.ebookEmail.manageAddresses")}
+              {t("web.settings.ebookEmail.addresses")}
             </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>

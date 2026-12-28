@@ -231,7 +231,7 @@ export function groupPolicyChanges(
     allowed(to.requests_allowed),
   );
   add(
-    t("web.admin.access.groups.changes.ebookEmail"),
+    t("web.settings.ebookEmail.title"),
     allowed(from.ebook_email_allowed),
     allowed(to.ebook_email_allowed),
   );

@@ -38,8 +38,8 @@ type EbookEmailFileService interface {
 
 type EbookEmailCapability struct {
 	Capability
-	FromAddress        string   `json:"from_address,omitempty" doc:"The address books are sent from, to approve at the e-reader's service. Absent when the account may not send or email is not configured." example:"silo@example.test"`
-	SourceFormats      []string `json:"source_formats" doc:"File formats that can be sent. EPUB and PDF go as they are; Kindle formats are listed only while the server converts them to EPUB."`
+	FromAddress        string   `json:"from_address,omitempty" doc:"The address books are sent from, for services that take mail only from approved senders. Absent when the account may not send or email is not configured." example:"silo@example.test"`
+	SourceFormats      []string `json:"source_formats" doc:"File formats that can be sent. EPUB and PDF go as they are; MOBI, AZW and AZW3 are listed only while the server converts them to EPUB."`
 	MaxAttachmentBytes int64    `json:"max_attachment_bytes" doc:"The largest book sent. The mail server's own limit may be lower." example:"52428800"`
 	MaxDestinations    int      `json:"max_destinations" doc:"How many addresses one profile may save" example:"10"`
 }
@@ -52,7 +52,7 @@ type EbookEmailCapabilityOutput struct {
 
 type EbookEmailDestination struct {
 	ID        ID      `json:"id"`
-	Name      string  `json:"name" example:"Kindle"`
+	Name      string  `json:"name" example:"Work"`
 	Address   string  `json:"address" example:"reader@example.test"`
 	IsDefault bool    `json:"is_default" doc:"The address a send uses when the person picks none. One is the default while any are saved."`
 	CreatedAt Instant `json:"created_at"`
@@ -99,7 +99,7 @@ type EbookEmailDelivery struct {
 	FileID          ID              `json:"file_id"`
 	DestinationID   ID              `json:"destination_id"`
 	DestinationName string          `json:"destination_name" doc:"The address's name when the book was sent"`
-	State           string          `json:"state" enum:"running,succeeded,failed" doc:"succeeded means the mail server accepted the email. The e-reader's service may still refuse it."`
+	State           string          `json:"state" enum:"running,succeeded,failed" doc:"succeeded means the mail server accepted the email. It may still not reach the inbox."`
 	Terminal        bool            `json:"terminal"`
 	Failure         string          `json:"failure,omitempty" enum:"too_large,rejected,not_sent,uncertain,unreadable,interrupted" doc:"Why a failed delivery failed. too_large: over the size limit here or at the mail server. rejected: refused by the mail server. not_sent: the mail server took no message. uncertain and interrupted: it may still arrive. unreadable: the book could not be read or converted."`
 	CreatedAt       Instant         `json:"created_at"`

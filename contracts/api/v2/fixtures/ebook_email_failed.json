@@ -3,7 +3,7 @@
   "content_id": "book-one",
   "file_id": "12",
   "destination_id": "41",
-  "destination_name": "Kindle",
+  "destination_name": "Work",
   "state": "failed",
   "terminal": true,
   "failure": "too_large",

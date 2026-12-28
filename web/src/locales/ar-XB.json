@@ -146395,6 +146395,54 @@
       "pluralType": "cardinal"
     }
   ],
+  "web.detail.ebookEmail.email": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEmail\u202C"
+    }
+  ],
+  "web.detail.ebookEmail.emailTo": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEmail to \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.detail.ebookEmail.sendFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t send to \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.detail.ebookEmail.sent": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESent to \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.detail.ebookEmail.tooLarge": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EToo large to email\u202C"
+    }
+  ],
+  "web.detail.ebookEmail.uncertain": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis may not have arrived. Check before sending again.\u202C"
+    }
+  ],
   "web.detail.episodeCode": [
     {
       "type": 0,
@@ -179850,6 +179898,42 @@
           ]
         }
       }
+    }
+  ],
+  "web.settings.ebookEmail.addresses": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAddresses\u202C"
+    }
+  ],
+  "web.settings.ebookEmail.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESend ebooks to saved email addresses\u202C"
+    }
+  ],
+  "web.settings.ebookEmail.makeDefault": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMake default\u202C"
+    }
+  ],
+  "web.settings.ebookEmail.sender.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EYou may need to approve this sender.\u202C"
+    }
+  ],
+  "web.settings.ebookEmail.sender.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESent from\u202C"
+    }
+  ],
+  "web.settings.ebookEmail.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEmail ebooks\u202C"
     }
   ],
   "web.settings.historyImport.chooseProfile": [

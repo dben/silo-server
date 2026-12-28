@@ -18,7 +18,7 @@ vi.mock("@/api/v2/ebookEmail", () => ({
 const send = vi.mocked(sendEbookEmail);
 const poll = vi.mocked(getEbookEmailDelivery);
 const context = {} as ProfileRequestContextSnapshot;
-const request = { contentId: "book", fileId: 7, destinationId: "kindle" };
+const request = { contentId: "book", fileId: 7, destinationId: "work" };
 const running = { id: "d", state: "running", terminal: false } as EbookEmailDelivery;
 const sent = { ...running, state: "succeeded", terminal: true } as EbookEmailDelivery;
 
@@ -41,8 +41,21 @@ it("retries a send whose answer was lost under the same id, so the book goes out
   expect(send.mock.calls[1]![0].delivery_id).toBe(send.mock.calls[0]![0].delivery_id);
 });
 
+it("reports an unknown outcome when no answer arrives, since the book may have gone out", async () => {
+  send.mockRejectedValue(new TypeError("Failed to fetch"));
+
+  expect(await emailEbook(request, context)).toBeNull();
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
 it("does not repeat a send the server refused", async () => {
-  const refusal = new V2ProblemError("send", { type: "rate_limited", title: "", status: 429 });
+  const refusal = new V2ProblemError("send", {
+    type: "rate_limited",
+    title: "",
+    detail: "",
+    instance: "",
+    status: 429,
+  });
   send.mockRejectedValue(refusal);
 
   await expect(emailEbook(request, context)).rejects.toBe(refusal);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { Copy, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -20,7 +20,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import {
   useCreateEbookEmailDestination,
   useDeleteEbookEmailDestination,
@@ -34,7 +33,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 const NAME_MAX = 60;
 const ADDRESS_MAX = 254;
 
-/** Settings → E-reader email: the addresses this profile emails ebooks to. */
+/** Settings → Email ebooks: the addresses this profile emails ebooks to. */
 export default function EbookEmailSettings() {
   const t = useT();
   const capability = useEbookEmailCapability();
@@ -44,17 +43,14 @@ export default function EbookEmailSettings() {
   const [deleting, setDeleting] = useState<EbookEmailDestination | null>(null);
 
   const rows = destinations.data;
-  const max = capability.data?.max_destinations ?? 0;
-  const atLimit = rows !== undefined && rows.length >= max;
   const failed = capability.isError || destinations.isError;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("web.settings.ebookEmail.title")}
-        subtitle={t("web.settings.ebookEmail.subtitle")}
         actions={
-          rows && !atLimit ? (
+          rows ? (
             <Button onClick={() => setEditing("new")}>
               <Plus data-icon="inline-start" />
               {t("web.settings.notifications.email.addAddress")}
@@ -64,22 +60,22 @@ export default function EbookEmailSettings() {
       />
       {failed ? (
         <p role="alert" className="text-destructive text-sm">
-          {t("web.settings.ebookEmail.loadFailed")}
+          {t("web.issues.detail.actionFailed")}
         </p>
       ) : capability.data && !available ? (
         <p role="status" className="text-muted-foreground text-sm">
-          {t("web.settings.ebookEmail.unavailable")}
+          {t(
+            capability.data.state === "available"
+              ? "error.permission_denied"
+              : "error.capability_not_configured",
+          )}
         </p>
       ) : !rows ? (
         <Skeleton className="h-32 w-full" />
       ) : (
         <>
-          <SettingsGroup title={t("web.settings.ebookEmail.list.title")}>
-            {rows.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                {t("web.settings.ebookEmail.list.empty")}
-              </p>
-            ) : (
+          {rows.length > 0 ? (
+            <SettingsGroup title={t("web.settings.ebookEmail.addresses")}>
               <ul className="divide-border divide-y">
                 {rows.map((destination) => (
                   <DestinationRow
@@ -90,13 +86,8 @@ export default function EbookEmailSettings() {
                   />
                 ))}
               </ul>
-            )}
-            {atLimit ? (
-              <p role="status" className="text-muted-foreground text-sm">
-                {t("web.settings.ebookEmail.list.limitReached", { max })}
-              </p>
-            ) : null}
-          </SettingsGroup>
+            </SettingsGroup>
+          ) : null}
           {capability.data?.from_address ? (
             <SenderGroup address={capability.data.from_address} />
           ) : null}
@@ -105,7 +96,6 @@ export default function EbookEmailSettings() {
       {editing ? (
         <DestinationDialog
           destination={editing === "new" ? null : editing}
-          first={rows?.length === 0}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -125,13 +115,13 @@ function DestinationRow({
 }) {
   const t = useT();
   const update = useUpdateEbookEmailDestination();
-  const { name } = destination;
+  const nameId = useId();
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
       <div className="min-w-0 space-y-0.5">
         <p className="flex flex-wrap items-center gap-2 font-medium break-words">
-          {name}
+          <span id={nameId}>{destination.name}</span>
           {destination.is_default ? (
             <Badge variant="outline">{t("web.settings.accessibility.default")}</Badge>
           ) : null}
@@ -144,34 +134,24 @@ function DestinationRow({
             variant="outline"
             size="sm"
             disabled={update.isPending}
-            aria-label={t("web.settings.ebookEmail.list.makeDefaultNamed", { name })}
+            aria-describedby={nameId}
             onClick={() =>
               update.mutate(
                 { id: destination.id, patch: { is_default: true } },
                 {
                   onError: (error) =>
-                    toast.error(v2ErrorText(error, t("web.settings.ebookEmail.saveFailed"))),
+                    toast.error(v2ErrorText(error, t("web.issues.detail.actionFailed"))),
                 },
               )
             }
           >
-            {t("web.settings.ebookEmail.list.makeDefault")}
+            {t("web.settings.ebookEmail.makeDefault")}
           </Button>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={t("web.settings.ebookEmail.list.editNamed", { name })}
-          onClick={onEdit}
-        >
+        <Button variant="outline" size="sm" aria-describedby={nameId} onClick={onEdit}>
           {t("web.settings.notifications.webhooks.edit")}
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={t("web.settings.ebookEmail.list.deleteNamed", { name })}
-          onClick={onDelete}
-        >
+        <Button variant="outline" size="sm" aria-describedby={nameId} onClick={onDelete}>
           {t("web.settings.notifications.webhooks.delete")}
         </Button>
       </div>
@@ -179,7 +159,7 @@ function DestinationRow({
   );
 }
 
-/** The server's one sending address, which e-reader services ask people to approve. */
+/** The server's one sending address, which some services want approved. */
 function SenderGroup({ address }: { address: string }) {
   const t = useT();
 
@@ -209,10 +189,6 @@ function SenderGroup({ address }: { address: string }) {
           {t("web.settings.webhooks.detail.copy")}
         </Button>
       </div>
-      <ul className="text-muted-foreground space-y-1 text-sm">
-        <li>{t("web.settings.ebookEmail.sender.kindle")}</li>
-        <li>{t("web.settings.ebookEmail.sender.kobo")}</li>
-      </ul>
     </SettingsGroup>
   );
 }
@@ -222,18 +198,15 @@ function saveErrorText(t: Translate, error: unknown): string {
   if (field?.location === "body.address") {
     return field.code === "duplicate" ? t("error.field.duplicate") : t("web.auth.invalidEmail");
   }
-  return v2ErrorText(error, t("web.settings.ebookEmail.saveFailed"));
+  return v2ErrorText(error, t("web.issues.detail.actionFailed"));
 }
 
 function DestinationDialog({
   destination,
-  first,
   onClose,
 }: {
   /** The address being edited; null adds one. */
   destination: EbookEmailDestination | null;
-  /** The profile's first address is its default, so there is nothing to choose. */
-  first: boolean;
   onClose: () => void;
 }) {
   const t = useT();
@@ -241,18 +214,13 @@ function DestinationDialog({
   const update = useUpdateEbookEmailDestination();
   const [name, setName] = useState(destination?.name ?? "");
   const [address, setAddress] = useState(destination?.address ?? "");
-  const [isDefault, setIsDefault] = useState(false);
   const pending = create.isPending || update.isPending;
   const error = create.error ?? update.error;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
-    const body = {
-      name: name.trim(),
-      address: address.trim(),
-      ...(isDefault && { is_default: true }),
-    };
+    const body = { name: name.trim(), address: address.trim() };
     const options = { onSuccess: onClose };
     if (destination) update.mutate({ id: destination.id, patch: body }, options);
     else create.mutate(body, options);
@@ -269,7 +237,7 @@ function DestinationDialog({
         <DialogHeader>
           <DialogTitle>
             {destination
-              ? t("web.settings.ebookEmail.form.editTitle")
+              ? t("web.settings.notifications.webhooks.edit")
               : t("web.settings.notifications.email.addAddress")}
           </DialogTitle>
         </DialogHeader>
@@ -288,7 +256,7 @@ function DestinationDialog({
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="ebook-email-address">{t("web.settings.ebookEmail.form.address")}</Label>
+            <Label htmlFor="ebook-email-address">{t("web.auth.email")}</Label>
             <Input
               id="ebook-email-address"
               type="email"
@@ -302,14 +270,6 @@ function DestinationDialog({
               onChange={(event) => setAddress(event.target.value)}
             />
           </div>
-          {first || destination?.is_default ? null : (
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="ebook-email-default">
-                {t("web.settings.ebookEmail.form.makeDefault")}
-              </Label>
-              <Switch id="ebook-email-default" checked={isDefault} onCheckedChange={setIsDefault} />
-            </div>
-          )}
           {error ? (
             <p role="alert" className="text-destructive text-sm">
               {saveErrorText(t, error)}
@@ -344,14 +304,12 @@ function DeleteDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={t("web.settings.ebookEmail.delete.title", { name: destination.name })}
+      title={t("web.settings.notifications.webhooks.deleteTitle", { name: destination.name })}
       description={destination.address}
       confirmLabel={t("web.settings.notifications.webhooks.delete")}
       variant="destructive"
       isPending={remove.isPending}
-      error={
-        remove.error ? v2ErrorText(remove.error, t("web.settings.ebookEmail.deleteFailed")) : null
-      }
+      error={remove.error ? v2ErrorText(remove.error, t("web.issues.detail.actionFailed")) : null}
       onConfirm={(event) => {
         event.preventDefault();
         remove.mutate(destination.id, { onSuccess: onClose });

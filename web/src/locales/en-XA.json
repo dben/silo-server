@@ -151255,6 +151255,66 @@
       "pluralType": "cardinal"
     }
   ],
+  "web.detail.ebookEmail.email": [
+    {
+      "type": 0,
+      "value": "⟦Éɱåîļ~~⟧"
+    }
+  ],
+  "web.detail.ebookEmail.emailTo": [
+    {
+      "type": 0,
+      "value": "⟦Éɱåîļ ţö "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.detail.ebookEmail.sendFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ šéñđ ţö "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~⟧"
+    }
+  ],
+  "web.detail.ebookEmail.sent": [
+    {
+      "type": 0,
+      "value": "⟦Šéñţ ţö "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.detail.ebookEmail.tooLarge": [
+    {
+      "type": 0,
+      "value": "⟦Ţöö ļåŕĝé ţö éɱåîļ~~~~~~~~⟧"
+    }
+  ],
+  "web.detail.ebookEmail.uncertain": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ɱåý ñöţ ĥåṽé åŕŕîṽéđ. Çĥéçķ ƀéƒöŕé šéñđîñĝ åĝåîñ.~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.detail.episodeCode": [
     {
       "type": 0,
@@ -186118,6 +186178,42 @@
     {
       "type": 0,
       "value": "~~~~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.addresses": [
+    {
+      "type": 0,
+      "value": "⟦Åđđŕéššéš~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.description": [
+    {
+      "type": 0,
+      "value": "⟦Šéñđ éƀööķš ţö šåṽéđ éɱåîļ åđđŕéššéš~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.makeDefault": [
+    {
+      "type": 0,
+      "value": "⟦Ṁåķé đéƒåûļţ~~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.sender.description": [
+    {
+      "type": 0,
+      "value": "⟦Ýöû ɱåý ñééđ ţö åþþŕöṽé ţĥîš šéñđéŕ.~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.sender.title": [
+    {
+      "type": 0,
+      "value": "⟦Šéñţ ƒŕöɱ~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.title": [
+    {
+      "type": 0,
+      "value": "⟦Éɱåîļ éƀööķš~~~~~⟧"
     }
   ],
   "web.settings.historyImport.chooseProfile": [

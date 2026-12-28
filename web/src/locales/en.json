@@ -139359,6 +139359,54 @@
       "pluralType": "cardinal"
     }
   ],
+  "web.detail.ebookEmail.email": [
+    {
+      "type": 0,
+      "value": "Email"
+    }
+  ],
+  "web.detail.ebookEmail.emailTo": [
+    {
+      "type": 0,
+      "value": "Email to "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.detail.ebookEmail.sendFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t send to "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.detail.ebookEmail.sent": [
+    {
+      "type": 0,
+      "value": "Sent to "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.detail.ebookEmail.tooLarge": [
+    {
+      "type": 0,
+      "value": "Too large to email"
+    }
+  ],
+  "web.detail.ebookEmail.uncertain": [
+    {
+      "type": 0,
+      "value": "This may not have arrived. Check before sending again."
+    }
+  ],
   "web.detail.episodeCode": [
     {
       "type": 0,
@@ -171378,6 +171426,42 @@
           ]
         }
       }
+    }
+  ],
+  "web.settings.ebookEmail.addresses": [
+    {
+      "type": 0,
+      "value": "Addresses"
+    }
+  ],
+  "web.settings.ebookEmail.description": [
+    {
+      "type": 0,
+      "value": "Send ebooks to saved email addresses"
+    }
+  ],
+  "web.settings.ebookEmail.makeDefault": [
+    {
+      "type": 0,
+      "value": "Make default"
+    }
+  ],
+  "web.settings.ebookEmail.sender.description": [
+    {
+      "type": 0,
+      "value": "You may need to approve this sender."
+    }
+  ],
+  "web.settings.ebookEmail.sender.title": [
+    {
+      "type": 0,
+      "value": "Sent from"
+    }
+  ],
+  "web.settings.ebookEmail.title": [
+    {
+      "type": 0,
+      "value": "Email ebooks"
     }
   ],
   "web.settings.historyImport.chooseProfile": [

@@ -81,7 +81,7 @@ export function useEmailEbook() {
       const context = captureProfileRequestContext();
       if (!context) return;
       const name = destination.name;
-      const id = toast.loading(t("web.detail.ebookEmail.sending", { name }));
+      const id = toast.loading(t("web.issues.report.sending"));
       // A loading toast never closes by itself; its outcome does.
       const outcome = { id, duration: undefined };
       try {
@@ -90,14 +90,14 @@ export function useEmailEbook() {
           context,
         );
         if (!delivery) {
-          toast.warning(t("web.detail.ebookEmail.statusUnknown"), outcome);
+          toast.warning(t("web.detail.ebookEmail.uncertain"), outcome);
         } else if (delivery.state === "succeeded") {
           toast.success(t("web.detail.ebookEmail.sent", { name }), outcome);
         } else {
           toast.error(t(EBOOK_EMAIL_FAILURES[delivery.failure ?? "uncertain"], { name }), outcome);
         }
       } catch (error) {
-        toast.error(v2ErrorText(error, t("web.detail.ebookEmail.sendFailed")), outcome);
+        toast.error(v2ErrorText(error, t("web.detail.ebookEmail.sendFailed", { name })), outcome);
       }
     },
   });

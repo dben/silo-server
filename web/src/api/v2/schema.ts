@@ -18868,7 +18868,7 @@ export interface components {
       description: string;
       download_allowed: boolean;
       download_transcode_allowed: boolean;
-      /** @description Whether members may email ebooks to their e-readers; off for a new group. Servers that predate it omit this */
+      /** @description Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this */
       ebook_email_allowed?: boolean;
       /**
        * @description Opaque identifier
@@ -18914,7 +18914,7 @@ export interface components {
       description?: string;
       download_allowed?: boolean;
       download_transcode_allowed?: boolean;
-      /** @description Whether members may email ebooks to their e-readers; false when a new group omits it */
+      /** @description Whether members may email ebooks to the addresses they save; false when a new group omits it */
       ebook_email_allowed?: boolean;
       is_default?: boolean;
       library_ids?: string[] | null;
@@ -18952,7 +18952,7 @@ export interface components {
       description: string;
       download_allowed: boolean;
       download_transcode_allowed: boolean;
-      /** @description Whether members may email ebooks to their e-readers; off for a new group. Servers that predate it omit this */
+      /** @description Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this */
       ebook_email_allowed?: boolean;
       /**
        * @description Opaque identifier
@@ -40427,7 +40427,7 @@ export interface components {
       /** @description Whether the current principal may use the capability */
       allowed: boolean;
       /**
-       * @description The address books are sent from, to approve at the e-reader's service. Absent when the account may not send or email is not configured.
+       * @description The address books are sent from, for services that take mail only from approved senders. Absent when the account may not send or email is not configured.
        * @example silo@example.test
        */
       from_address?: string;
@@ -40445,7 +40445,7 @@ export interface components {
       max_destinations: number;
       /** @description Opaque revision of this document */
       revision: string;
-      /** @description File formats that can be sent. EPUB and PDF go as they are; Kindle formats are listed only while the server converts them to EPUB. */
+      /** @description File formats that can be sent. EPUB and PDF go as they are; MOBI, AZW and AZW3 are listed only while the server converts them to EPUB. */
       source_formats: string[];
       /**
        * @description Support and configuration state, not health
@@ -40488,7 +40488,7 @@ export interface components {
        */
       id: string;
       /**
-       * @description succeeded means the mail server accepted the email. The e-reader's service may still refuse it.
+       * @description succeeded means the mail server accepted the email. It may still not reach the inbox.
        * @enum {string}
        */
       state: "running" | "succeeded" | "failed";
@@ -40509,7 +40509,7 @@ export interface components {
       id: string;
       /** @description The address a send uses when the person picks none. One is the default while any are saved. */
       is_default: boolean;
-      /** @example Kindle */
+      /** @example Work */
       name: string;
     };
     EbookEmailDestinationCreateInputBody: {

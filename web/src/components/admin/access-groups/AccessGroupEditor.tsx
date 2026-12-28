@@ -558,10 +558,9 @@ export function AccessGroupEditor({
         </section>
 
         <section className="surface-panel space-y-3 rounded-2xl border-0 p-5">
-          <h2 className="text-sm font-semibold">{t("web.common.libraryType.ebooks")}</h2>
           <ToggleRow
-            label={t("web.admin.access.groups.ebooks.allowEmail")}
-            description={t("web.admin.access.groups.ebooks.allowEmailDescription")}
+            label={t("web.settings.ebookEmail.title")}
+            description={t("web.settings.ebookEmail.description")}
             checked={ebookEmailAllowed}
             onCheckedChange={setEbookEmailAllowed}
           />

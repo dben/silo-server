@@ -337,8 +337,8 @@ A group that a sign-in provider's group mapping uses, as a rule's target or its
 fallback, is not deleted: 409 `conflict` names the plugin. Change the mapping
 first ([Access groups from provider groups](architecture/external-sign-in.md#access-groups-from-provider-groups)).
 
-`ebook_email_allowed` lets members [email ebooks](ebooks-api.md#ebook-email) to their
-e-readers. It is false when a create omits it, an update that omits it keeps it, and accounts
+`ebook_email_allowed` lets members [email ebooks](ebooks-api.md#ebook-email) to the
+addresses they save. It is false when a create omits it, an update that omits it keeps it, and accounts
 have no override. Servers that predate it omit it from responses.
 
 Changing an account's `access_group_id` pins it: a linked sign-in provider's

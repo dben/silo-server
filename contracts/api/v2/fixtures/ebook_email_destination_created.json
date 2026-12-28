@@ -1,7 +1,7 @@
 {
   "id": "42",
-  "name": "Kobo",
-  "address": "kobo@example.test",
+  "name": "Home",
+  "address": "home@example.test",
   "is_default": false,
   "created_at": "2026-01-02T03:04:05.000Z"
 }

@@ -8406,7 +8406,7 @@
     {
       "name": "ebook_email_capability",
       "operation_id": "getEbookEmailCapability",
-      "scenario": "An account that may email ebooks reads the sender address to approve at its e-reader's service.",
+      "scenario": "An account that may email ebooks reads the address books are sent from.",
       "request": {
         "method": "GET",
         "path": "/api/v2/capabilities/ebook-email",
@@ -8435,7 +8435,7 @@
           "Authorization": "Bearer tok-member",
           "X-Profile-Id": "p-owner"
         },
-        "body": "{\"name\":\"Kobo\",\"address\":\"kobo@example.test\"}"
+        "body": "{\"name\":\"Home\",\"address\":\"home@example.test\"}"
       },
       "expected_status": 201,
       "response_headers": {
@@ -8457,7 +8457,7 @@
           "Authorization": "Bearer tok-member",
           "X-Profile-Id": "p-owner"
         },
-        "body": "{\"name\":\"Kindle\",\"address\":\"reader@example.test\"}"
+        "body": "{\"name\":\"Work\",\"address\":\"reader@example.test\"}"
       },
       "expected_status": 422,
       "response_headers": {
