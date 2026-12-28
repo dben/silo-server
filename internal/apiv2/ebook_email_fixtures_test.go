@@ -2,26 +2,18 @@ package apiv2
 
 import (
 	"context"
-	"net/http"
 	"time"
 
 	catalogpkg "github.com/Silo-Server/silo-server/internal/catalog"
 	"github.com/Silo-Server/silo-server/internal/ebookmail"
-	"github.com/Silo-Server/silo-server/internal/models"
 )
 
 type fakeEbookEmailFiles struct{}
 
-func (fakeEbookEmailFiles) ResolveReaderFile(context.Context, string, int, catalogpkg.AccessFilter) (*models.MediaFile, error) {
-	return &models.MediaFile{ID: 12}, nil
-}
-func (fakeEbookEmailFiles) ServeReaderFile(http.ResponseWriter, *http.Request, *models.MediaFile) error {
-	return nil
-}
 func (fakeEbookEmailFiles) EbookEmailFormats(context.Context) []string {
 	return []string{"epub", "pdf"}
 }
-func (fakeEbookEmailFiles) EmailBook(context.Context, *models.MediaFile) (ebookmail.Book, error) {
+func (fakeEbookEmailFiles) EmailBook(context.Context, ebookmail.Owner, string, int, catalogpkg.AccessFilter) (ebookmail.Book, error) {
 	return ebookmail.Book{Size: 1000}, nil
 }
 
@@ -30,8 +22,9 @@ type fakeEbookEmail struct{}
 
 var ebookEmailFixtureTime = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
-func (fakeEbookEmail) Capability(context.Context, int) (ebookmail.Capability, error) {
-	return ebookmail.Capability{Configured: true, Allowed: true, FromAddress: "silo@example.test"}, nil
+func (fakeEbookEmail) Capability(context.Context, ebookmail.Owner) (ebookmail.Capability, error) {
+	return ebookmail.Capability{Configured: true, Allowed: true, FromAddress: "silo@example.test",
+		CanEditDestinations: true, MaxAttachmentBytes: ebookmail.DefaultMaxSizeMB << 20}, nil
 }
 func (fakeEbookEmail) Destinations(context.Context, ebookmail.Owner) ([]ebookmail.Destination, error) {
 	return []ebookmail.Destination{{ID: "41", Name: "Work", Address: "reader@example.test", IsDefault: true, CreatedAt: ebookEmailFixtureTime}}, nil

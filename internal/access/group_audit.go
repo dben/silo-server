@@ -22,8 +22,8 @@ func groupAuditValues(group *Group) map[string]any {
 		"max_transcodes": group.MaxTranscodes, "max_remote_stream_bitrate_kbps": group.MaxRemoteStreamBitrateKbps,
 		"max_local_stream_bitrate_kbps": group.MaxLocalStreamBitrateKbps, "max_profiles": group.MaxProfiles,
 		"allowed_permissions": group.AllowedPermissions, "requests_allowed": group.RequestsAllowed,
-		"ebook_email_allowed": group.EbookEmailAllowed,
-		auditFieldDefault:     group.IsDefault,
+		"ebook_email_allowed": group.EbookEmailAllowed, "ebook_emails_per_hour": group.EbookEmailsPerHour,
+		auditFieldDefault: group.IsDefault,
 	}
 }
 func recordGroupMutation(ctx context.Context, tx pgx.Tx, before, after *Group) (*auditmutation.Entry, error) {

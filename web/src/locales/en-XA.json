@@ -186186,6 +186186,12 @@
       "value": "⟦Åđđŕéššéš~~~~⟧"
     }
   ],
+  "web.settings.ebookEmail.default": [
+    {
+      "type": 0,
+      "value": "⟦Đéƒåûļţ~~~⟧"
+    }
+  ],
   "web.settings.ebookEmail.description": [
     {
       "type": 0,
@@ -186196,6 +186202,18 @@
     {
       "type": 0,
       "value": "⟦Ṁåķé đéƒåûļţ~~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.maxSize": [
+    {
+      "type": 0,
+      "value": "⟦Ṁåẋ šîžé (ṀƁ)~~~~~~⟧"
+    }
+  ],
+  "web.settings.ebookEmail.perHour": [
+    {
+      "type": 0,
+      "value": "⟦Ṁåẋ éɱåîļš þéŕ ĥöûŕ~~~~~~~~⟧"
     }
   ],
   "web.settings.ebookEmail.sender.description": [

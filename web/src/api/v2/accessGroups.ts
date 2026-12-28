@@ -31,7 +31,6 @@ function legacy(group: Group, memberCount = 0): AccessGroup {
     library_ids: group.library_ids?.map(numericID) ?? null,
     allowed_permissions: group.allowed_permissions ?? null,
     conditional_live_streams: group.conditional_live_streams ?? -1,
-    ebook_email_allowed: group.ebook_email_allowed ?? false,
     member_count: memberCount,
   };
 }

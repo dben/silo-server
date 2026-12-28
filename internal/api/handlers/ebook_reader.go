@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	apimw "github.com/Silo-Server/silo-server/internal/api/middleware"
 	"github.com/Silo-Server/silo-server/internal/catalog"
 	"github.com/Silo-Server/silo-server/internal/fspath"
 	"github.com/Silo-Server/silo-server/internal/httpstream"
@@ -97,6 +98,9 @@ type EbookReaderHandler struct {
 	// Conversion, when set and enabled, transparently converts Kindle-family
 	// files to EPUB on read. Nil means the feature is off.
 	Conversion *EbookConversion
+	// EmailScopes resolves a profile's access when a book it asked to have
+	// emailed is sent, after the request.
+	EmailScopes apimw.ViewerResolver
 }
 
 func NewEbookReaderHandler(authorizer *MediaFileAuthorizer) *EbookReaderHandler {
@@ -337,8 +341,10 @@ func NewPGEbookReaderProgressStore(pool *pgxpool.Pool) *PGEbookReaderProgressSto
 }
 
 // PurgeProfile deletes a deleted profile's reading progress, reader settings,
-// annotations and ebook email addresses in one transaction. None of these tables has a foreign key
-// to the profile, which may live outside Postgres.
+// annotations and ebook email addresses in one transaction. None of these
+// tables has a foreign key to the profile, which may live outside Postgres.
+// Its ebook email deliveries stay until they are pruned, without the address's
+// name: they count toward the account's hourly limit.
 func (s *PGEbookReaderProgressStore) PurgeProfile(ctx context.Context, userID int, profileID string) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -347,11 +353,14 @@ func (s *PGEbookReaderProgressStore) PurgeProfile(ctx context.Context, userID in
 	defer func() { _ = tx.Rollback(ctx) }()
 	for _, table := range []string{
 		"ebook_reader_progress", "ebook_reader_config", "ebook_reader_annotations",
-		"ebook_email_destinations", "ebook_email_deliveries",
+		"ebook_email_destinations",
 	} {
 		if _, err := tx.Exec(ctx, "DELETE FROM "+table+" WHERE user_id = $1 AND profile_id = $2", userID, profileID); err != nil {
 			return fmt.Errorf("purge %s for user %d profile %s: %w", table, userID, profileID, err)
 		}
+	}
+	if _, err := tx.Exec(ctx, "UPDATE ebook_email_deliveries SET destination_name = '' WHERE user_id = $1 AND profile_id = $2", userID, profileID); err != nil {
+		return fmt.Errorf("purge ebook_email_deliveries for user %d profile %s: %w", userID, profileID, err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit ebook reader purge: %w", err)

@@ -18,6 +18,7 @@ import (
 
 	"github.com/Silo-Server/silo-server/internal/ai/reasoning"
 	"github.com/Silo-Server/silo-server/internal/cronspec"
+	"github.com/Silo-Server/silo-server/internal/ebookmail"
 	"github.com/Silo-Server/silo-server/internal/lang"
 	"github.com/Silo-Server/silo-server/internal/models"
 	"github.com/Silo-Server/silo-server/internal/playback"
@@ -652,6 +653,8 @@ var adminSettingDefaults = map[string]string{
 	"email.smtp_security": "starttls",
 	"email.from_name":     "Silo",
 
+	ebookmail.SettingMaxSizeMB: strconv.Itoa(ebookmail.DefaultMaxSizeMB),
+
 	"notifications.ui_enabled":                                 "true",
 	"notifications.webhooks_enabled":                           "false",
 	"notifications.webhooks.max_per_profile":                   "10",
@@ -1038,6 +1041,8 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 		return normalizeAdminInt(key, value, 1, 60000)
 	case "email.smtp_port":
 		return normalizeAdminInt(key, value, 1, 65535)
+	case ebookmail.SettingMaxSizeMB:
+		return normalizeAdminInt(key, value, 1, ebookmail.MaxSizeMB)
 	case "notifications.webhooks.max_per_profile":
 		return normalizeAdminInt(key, value, 1, 100)
 	case "notifications.webhooks.deliveries_per_minute_per_profile":

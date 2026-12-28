@@ -37,7 +37,7 @@ export interface UserSettingsNavItem {
   requiresRequests?: boolean;
   /** Listed only while the profile can create API keys or still holds some. */
   requiresApiKeys?: boolean;
-  /** Listed only while the account may email ebooks. */
+  /** Listed only for a profile that manages ebook email addresses. */
   requiresEbookEmail?: boolean;
 }
 
@@ -705,7 +705,10 @@ interface UserSettingsNavAccess {
     /** Keys made before the setting was turned off keep working until revoked. */
     holdsKeys: boolean;
   };
-  /** Whether the account may email ebooks and the server can send email. */
+  /**
+   * Whether the profile manages its ebook email addresses: it may email ebooks,
+   * or still has addresses saved. A child profile does not.
+   */
   ebookEmailAvailable: boolean;
 }
 

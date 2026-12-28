@@ -699,6 +699,9 @@ var capabilityMembers = map[string]capabilityMember{
 	"getUserLibraryCapabilities allowed":           {governs: []string{"listUserLibraries"}},
 	"getWatchCompanionCapability allowed":          {governs: []string{"getWatchDialogueLines"}},
 	"getWatchTogetherCapabilities allowed":         {governs: []string{"joinWatchTogetherRoom", "createWatchTogetherRoom"}},
+
+	// A child profile may send but not change the addresses.
+	"getEbookEmailCapability can_edit_destinations": {governs: []string{"createEbookEmailDestination", "updateEbookEmailDestination", "deleteEbookEmailDestination"}},
 	// Collection capabilities follow the registered actions. A personal
 	// import does not imply access to the owner's external accounts.
 	"getCollectionCapabilities imports":                           {governs: collectionImportOperations},

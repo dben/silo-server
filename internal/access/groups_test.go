@@ -224,15 +224,20 @@ func TestEffectivePolicyForUserIgnoresGroupOnAdmin(t *testing.T) {
 	}
 }
 
-// Emailing ebooks is off for an account until its group turns it on.
+// Emailing ebooks is off for an account until its group turns it on, and the
+// group sets how many it may send.
 func TestEbookEmailNeedsGroup(t *testing.T) {
 	user := &models.User{ID: 3, Role: models.RoleUser}
 	for name, tt := range map[string]struct {
 		group *GroupPolicy
-		want  bool
-	}{"no group": {nil, false}, "group off": {&GroupPolicy{}, false}, "group on": {&GroupPolicy{EbookEmailAllowed: true}, true}} {
-		if got := ApplyGroupPolicy(user, tt.group).EbookEmailAllowed; got != tt.want {
-			t.Errorf("%s: EbookEmailAllowed = %v, want %v", name, got, tt.want)
+		want  int
+	}{
+		"no group":  {nil, 0},
+		"group off": {&GroupPolicy{EbookEmailsPerHour: 5}, 0},
+		"group on":  {&GroupPolicy{EbookEmailAllowed: true, EbookEmailsPerHour: 5}, 5},
+	} {
+		if got := ApplyGroupPolicy(user, tt.group); got.EbookEmailAllowed != (tt.want > 0) || got.EbookEmailsPerHour != tt.want {
+			t.Errorf("%s: may email %v, %d an hour, want %d", name, got.EbookEmailAllowed, got.EbookEmailsPerHour, tt.want)
 		}
 	}
 }
@@ -245,6 +250,7 @@ func adminFullAccess() EffectiveUserPolicy {
 		AudioTranscodeAllowed:    true,
 		RequestsAllowed:          true,
 		EbookEmailAllowed:        true,
+		EbookEmailsPerHour:       DefaultEbookEmailsPerHour,
 		ConditionalLiveStreams:   models.UnlimitedLiveStreams,
 		MaxProfiles:              DefaultMaxProfiles,
 	}

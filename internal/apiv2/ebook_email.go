@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/Silo-Server/silo-server/internal/api/handlers"
+	catalogpkg "github.com/Silo-Server/silo-server/internal/catalog"
 	"github.com/Silo-Server/silo-server/internal/ebookmail"
-	"github.com/Silo-Server/silo-server/internal/models"
 )
 
 const (
@@ -20,7 +20,7 @@ const (
 
 // EbookEmailService emails books to a profile's saved addresses.
 type EbookEmailService interface {
-	Capability(ctx context.Context, userID int) (ebookmail.Capability, error)
+	Capability(ctx context.Context, owner ebookmail.Owner) (ebookmail.Capability, error)
 	Destinations(ctx context.Context, owner ebookmail.Owner) ([]ebookmail.Destination, error)
 	CreateDestination(ctx context.Context, owner ebookmail.Owner, name, address string, isDefault bool) (ebookmail.Destination, error)
 	UpdateDestination(ctx context.Context, owner ebookmail.Owner, id string, patch ebookmail.DestinationPatch) (ebookmail.Destination, error)
@@ -31,17 +31,18 @@ type EbookEmailService interface {
 
 // EbookEmailFileService authorizes a book and opens it for emailing.
 type EbookEmailFileService interface {
-	EbookFileService
 	EbookEmailFormats(ctx context.Context) []string
-	EmailBook(ctx context.Context, file *models.MediaFile) (ebookmail.Book, error)
+	EmailBook(ctx context.Context, owner ebookmail.Owner, contentID string, fileID int, filter catalogpkg.AccessFilter) (ebookmail.Book, error)
 }
 
 type EbookEmailCapability struct {
 	Capability
 	FromAddress        string   `json:"from_address,omitempty" doc:"The address books are sent from, for services that take mail only from approved senders. Absent when the account may not send or email is not configured." example:"silo@example.test"`
 	SourceFormats      []string `json:"source_formats" doc:"File formats that can be sent. EPUB and PDF go as they are; MOBI, AZW and AZW3 are listed only while the server converts them to EPUB."`
-	MaxAttachmentBytes int64    `json:"max_attachment_bytes" doc:"The largest book sent. The mail server's own limit may be lower." example:"52428800"`
+	MaxAttachmentBytes int64    `json:"max_attachment_bytes" doc:"The largest book sent, as the administrator set it. The mail server's own limit may be lower." example:"52428800"`
 	MaxDestinations    int      `json:"max_destinations" doc:"How many addresses one profile may save" example:"10"`
+	// CanEditDestinations is told apart from allowed: a child may still send.
+	CanEditDestinations bool `json:"can_edit_destinations" doc:"Whether the acting profile may add, change and delete addresses. False for a child profile, which sends to the addresses of the account's primary profile."`
 }
 type EbookEmailCapabilityOutput struct {
 	Status       int
@@ -129,7 +130,7 @@ func registerEbookEmail(reg *Registry) {
 		Class: ClassProfileScoped, Origins: grantedCapability,
 	}, reg.getEbookEmailCapability)
 	Register(reg, op(http.MethodGet, ebookEmailDestinationsPath, "listEbookEmailDestinations",
-		"List the acting profile's ebook email addresses, oldest first."), reg.listEbookEmailDestinations)
+		"List the addresses the acting profile can email ebooks to, oldest first. A child profile gets those of the account's primary profile."), reg.listEbookEmailDestinations)
 
 	create := op(http.MethodPost, ebookEmailDestinationsPath, "createEbookEmailDestination", "Save an address the acting profile can email ebooks to.")
 	create.DefaultStatus = http.StatusCreated
@@ -165,6 +166,10 @@ func ebookEmailProblem(err error) error {
 	switch {
 	case errors.Is(err, ebookmail.ErrNotAllowed):
 		return NewProblem(TypePermissionDenied, "Emailing ebooks is not allowed for this account.")
+	case errors.Is(err, ebookmail.ErrAddressesManaged):
+		return NewProblem(TypePermissionDenied, "The primary profile manages these addresses.")
+	case errors.Is(err, ebookmail.ErrStopping):
+		return unavailable("ebook email")
 	case errors.Is(err, ebookmail.ErrNotConfigured):
 		return CapabilityProblem(StateNotConfigured, "ebook email")
 	case errors.Is(err, ebookmail.ErrDestinationNotFound):
@@ -216,21 +221,23 @@ func (reg *Registry) ebookEmail(ctx context.Context) (EbookEmailService, ebookma
 func (reg *Registry) getEbookEmailCapability(ctx context.Context, _ *CapabilityInput) (*EbookEmailCapabilityOutput, error) {
 	out := &EbookEmailCapabilityOutput{CacheControl: cachePrivateNoCache, Body: EbookEmailCapability{
 		Capability: Capability{State: StateNotConfigured, Allowed: new(false)}, SourceFormats: []string{},
-		MaxAttachmentBytes: ebookmail.MaxAttachmentBytes, MaxDestinations: ebookmail.MaxDestinations,
+		MaxAttachmentBytes: ebookmail.DefaultMaxSizeMB << 20, MaxDestinations: ebookmail.MaxDestinations,
 	}}
 	if reg.deps.EbookEmail == nil || reg.deps.EbookEmailFiles == nil {
 		return out, nil
 	}
-	userID, _, p := viewerIdentity(ctx)
+	userID, profileID, p := viewerIdentity(ctx)
 	if p != nil {
 		return nil, p
 	}
-	view, err := reg.deps.EbookEmail.Capability(ctx, userID)
+	view, err := reg.deps.EbookEmail.Capability(ctx, ebookmail.Owner{UserID: userID, ProfileID: profileID})
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
 	out.Body.State = configuredCapabilityState(view.Configured)
 	out.Body.SourceFormats = reg.deps.EbookEmailFiles.EbookEmailFormats(ctx)
+	out.Body.MaxAttachmentBytes = view.MaxAttachmentBytes
+	out.Body.CanEditDestinations = view.CanEditDestinations && reg.memberPermitted(ctx, "getEbookEmailCapability can_edit_destinations")
 	if view.Allowed && demoAllows(ctx, reg.deps.DemoSettings) && reg.memberPermitted(ctx, "getEbookEmailCapability allowed") {
 		out.Body.Allowed = new(true)
 		out.Body.FromAddress = view.FromAddress
@@ -304,16 +311,12 @@ func (reg *Registry) sendEbookEmail(ctx context.Context, in *EbookEmailSendInput
 	if err != nil || fileID <= 0 {
 		return nil, validationProblem("body.file_id", codeInvalid, "expected a file id")
 	}
-	file, err := reg.deps.EbookEmailFiles.ResolveReaderFile(ctx, in.Body.ContentID, fileID, handlers.AccessFilterFromContext(ctx, ""))
-	if err != nil {
-		return nil, ebookProblem(err)
-	}
-	book, err := reg.deps.EbookEmailFiles.EmailBook(ctx, file)
-	if errors.Is(err, handlers.ErrEbookEmailFormat) {
-		return nil, ebookEmailProblem(err)
-	}
-	if err != nil {
-		return nil, ebookProblem(err)
+	book := func(ctx context.Context) (ebookmail.Book, error) {
+		book, err := reg.deps.EbookEmailFiles.EmailBook(ctx, owner, in.Body.ContentID, fileID, handlers.AccessFilterFromContext(ctx, ""))
+		if err != nil && !errors.Is(err, handlers.ErrEbookEmailFormat) {
+			return ebookmail.Book{}, ebookProblem(err)
+		}
+		return book, err
 	}
 	d, err := svc.Send(ctx, owner, ebookmail.SendRequest{DeliveryID: in.Body.DeliveryID, ContentID: in.Body.ContentID, FileID: fileID,
 		DestinationID: string(in.Body.DestinationID), Book: book})

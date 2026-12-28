@@ -1,5 +1,5 @@
 {
-  "revision": "ba8bc7785e4387a7cc6276d1268a6498da7b769ced63c14fa186146b7fca22d6",
+  "revision": "0271f6cc6c2c1049ab943cbd19e4c601b6d9e7021b1445164a05ba8adb1a7e15",
   "state": "available",
   "allowed": true,
   "from_address": "silo@example.test",
@@ -8,5 +8,6 @@
     "pdf"
   ],
   "max_attachment_bytes": 52428800,
-  "max_destinations": 10
+  "max_destinations": 10,
+  "can_edit_destinations": true
 }

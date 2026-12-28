@@ -3150,17 +3150,16 @@ func newChiRouter(deps Dependencies) chi.Router {
 		v2deps.EbookConfig = ebookReaderHandler
 		v2deps.EbookFiles = ebookReaderHandler
 		v2deps.EbookAnnotations = ebookReaderHandler
-		if deps.DB != nil && settingsRepo != nil && userRepo != nil {
+		if deps.DB != nil && settingsRepo != nil && viewerResolver != nil {
+			ebookReaderHandler.EmailScopes = viewerResolver
 			v2deps.EbookEmailFiles = ebookReaderHandler
-			v2deps.EbookEmail = ebookmail.NewService(ebookmail.NewStore(deps.DB), mail.NewSMTPSender(settingsRepo),
-				func(ctx context.Context, userID int) (bool, error) {
-					user, err := userRepo.GetByID(ctx, userID)
-					if err != nil {
-						return false, err
-					}
-					effective, err := access.EffectivePolicyForUser(ctx, user, accessGroupStore)
-					return effective.EbookEmailAllowed, err
-				})
+			ctx := cmp.Or(deps.AppContext, context.Background())
+			sends := ebookmail.NewService(ctx, ebookmail.NewStore(deps.DB), mail.NewSMTPSender(settingsRepo),
+				handlers.EbookEmailAccounts{Users: userRepo, Groups: accessGroupStore, Stores: deps.UserStoreProvider}, settingsRepo)
+			if deps.AppContext != nil && deps.RegisterShutdownWork != nil {
+				deps.RegisterShutdownWork(sends.Done())
+			}
+			v2deps.EbookEmail = sends
 		}
 	}
 	if diagnosticsHandler != nil {

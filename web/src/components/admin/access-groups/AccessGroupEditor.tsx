@@ -75,9 +75,10 @@ import {
   type PlaybackQualityPreset,
 } from "@/lib/playback-quality";
 
-import { sameGroupBody, singleLine, storedGroupBody } from "./accessGroupDraft";
+import { sameGroupBody, singleLine, storedGroupBody, useEbookEmailDraft } from "./accessGroupDraft";
 import { StreamBitrateLimitField, StreamLimitFields, ToggleRow } from "./AccessGroupFields";
 import { AccessGroupMembers } from "./AccessGroupMembers";
+import { AccessGroupEbookEmailSection } from "./AccessGroupEbookEmailSection";
 import { AccessGroupPermissionsSection } from "./AccessGroupPermissionsSection";
 import { AccessGroupSaveBar } from "./AccessGroupSaveBar";
 
@@ -185,7 +186,7 @@ export function AccessGroupEditor({
   const maxProfiles = parseWholeNumber(maxProfilesText, 1);
   const [permissions, setPermissions] = useState<string[] | null>(group.allowed_permissions);
   const [requestsAllowed, setRequestsAllowed] = useState(group.requests_allowed);
-  const [ebookEmailAllowed, setEbookEmailAllowed] = useState(group.ebook_email_allowed);
+  const ebookEmail = useEbookEmailDraft(group);
   const [isDefault, setIsDefault] = useState(group.is_default);
   // Bumped by Discard to remount the fields that keep their own copy of what
   // was typed (the custom bitrate boxes, the request limit's numbers).
@@ -221,7 +222,8 @@ export function AccessGroupEditor({
   const draftBody: AccessGroupInput | null =
     maxRemoteStreamBitrateKbps === null ||
     maxLocalStreamBitrateKbps === null ||
-    maxProfiles === null
+    maxProfiles === null ||
+    ebookEmail.perHour === null
       ? null
       : {
           name: name.trim(),
@@ -242,7 +244,8 @@ export function AccessGroupEditor({
           max_profiles: maxProfiles,
           allowed_permissions: permissions,
           requests_allowed: requestsAllowed,
-          ebook_email_allowed: ebookEmailAllowed,
+          ebook_email_allowed: ebookEmail.allowed,
+          ebook_emails_per_hour: ebookEmail.perHour,
           is_default: isDefault,
         };
   // An invalid limit box is an edit too: the stored group always holds a valid one.
@@ -315,7 +318,7 @@ export function AccessGroupEditor({
     setMaxProfilesText(String(group.max_profiles));
     setPermissions(group.allowed_permissions);
     setRequestsAllowed(group.requests_allowed);
-    setEbookEmailAllowed(group.ebook_email_allowed);
+    ebookEmail.reset();
     setIsDefault(group.is_default);
     requestLimit.reset();
     setDraftGeneration((generation) => generation + 1);
@@ -350,6 +353,7 @@ export function AccessGroupEditor({
     reloading ||
     !bitrateLimitsValid ||
     maxProfiles === null ||
+    ebookEmail.perHour === null ||
     limitBlocksSave;
   const saveLabel = saving
     ? t("web.admin.access.groups.saving")
@@ -557,14 +561,7 @@ export function AccessGroupEditor({
           />
         </section>
 
-        <section className="surface-panel space-y-3 rounded-2xl border-0 p-5">
-          <ToggleRow
-            label={t("web.settings.ebookEmail.title")}
-            description={t("web.settings.ebookEmail.description")}
-            checked={ebookEmailAllowed}
-            onCheckedChange={setEbookEmailAllowed}
-          />
-        </section>
+        <AccessGroupEbookEmailSection draft={ebookEmail} />
 
         {/* Saved on its own, with its own validator: the group's save leaves it alone. */}
         <SubjectCard

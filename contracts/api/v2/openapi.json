@@ -1438,6 +1438,13 @@
             "description": "Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this",
             "type": "boolean"
           },
+          "ebook_emails_per_hour": {
+            "description": "Ebooks each member account may email in an hour. Servers that predate it omit this",
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
           "id": {
             "description": "Opaque identifier",
             "examples": [
@@ -1567,6 +1574,13 @@
             "description": "Whether members may email ebooks to the addresses they save; false when a new group omits it",
             "type": "boolean"
           },
+          "ebook_emails_per_hour": {
+            "description": "Ebooks each member account may email in an hour; 20 when a new group omits it",
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
           "is_default": {
             "type": "boolean"
           },
@@ -1666,6 +1680,13 @@
           "ebook_email_allowed": {
             "description": "Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this",
             "type": "boolean"
+          },
+          "ebook_emails_per_hour": {
+            "description": "Ebooks each member account may email in an hour. Servers that predate it omit this",
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
           },
           "id": {
             "description": "Opaque identifier",
@@ -5143,6 +5164,8 @@
               "transcode_allowed",
               "audio_transcode_allowed",
               "requests_allowed",
+              "ebook_email_allowed",
+              "ebook_emails_per_hour",
               "permissions"
             ],
             "type": "string"
@@ -53216,6 +53239,10 @@
             "description": "Whether the current principal may use the capability",
             "type": "boolean"
           },
+          "can_edit_destinations": {
+            "description": "Whether the acting profile may add, change and delete addresses. False for a child profile, which sends to the addresses of the account's primary profile.",
+            "type": "boolean"
+          },
           "from_address": {
             "description": "The address books are sent from, for services that take mail only from approved senders. Absent when the account may not send or email is not configured.",
             "examples": [
@@ -53224,7 +53251,7 @@
             "type": "string"
           },
           "max_attachment_bytes": {
-            "description": "The largest book sent. The mail server's own limit may be lower.",
+            "description": "The largest book sent, as the administrator set it. The mail server's own limit may be lower.",
             "examples": [
               52428800
             ],
@@ -53265,6 +53292,7 @@
           "source_formats",
           "max_attachment_bytes",
           "max_destinations",
+          "can_edit_destinations",
           "revision",
           "state",
           "allowed"
@@ -256512,7 +256540,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "List the acting profile's ebook email addresses, oldest first.",
+        "summary": "List the addresses the acting profile can email ebooks to, oldest first. A child profile gets those of the account's primary profile.",
         "tags": [
           "ebooks"
         ],

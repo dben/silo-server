@@ -17,9 +17,9 @@ type Sender interface {
 ```
 
 `Message` carries recipients, subject, text and/or HTML bodies (both set →
-multipart/alternative), and optional inline images the HTML references as
-`cid:<ContentID>` (multipart/related), and optional file attachments, read as
-they are sent. `Send` returns `mail.ErrNotConfigured` when email is
+multipart/alternative), optional inline images the HTML references as
+`cid:<ContentID>` (multipart/related), and optional file attachments, read and
+encoded as they are sent so a large file is not held in memory. `Send` returns `mail.ErrNotConfigured` when email is
 disabled or incomplete, so features treat email as an optional transport and
 degrade gracefully. The SMTP implementation (`mail.NewSMTPSender`) is backed by
 `github.com/wneessen/go-mail`.
@@ -27,11 +27,14 @@ degrade gracefully. The SMTP implementation (`mail.NewSMTPSender`) is backed by
 A send without attachments has 30 seconds once connected. Attachments add time
 for a 100 KB/s upload (`mail.SendTimeout`), so send them outside a request. A
 server that advertises a smaller size limit is not sent the message at all.
+go-mail opens the connection, signs in and renders the message; Silo runs the
+MAIL, RCPT and DATA commands itself, because go-mail holds attachments in memory
+and doesn't tell a connection lost before the message from one lost after it.
 `Send` marks failures so a caller can say what happened:
 
 | Error | Meaning |
 |---|---|
-| `mail.ErrNotSent` | The message did not reach the server |
+| `mail.ErrNotSent` | The server did not get the whole message |
 | `mail.ErrTooLarge` | Refused for its size |
 | `mail.ErrRejected` | Refused by the server for another reason |
 | any other | The server may have accepted it |

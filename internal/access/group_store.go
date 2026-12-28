@@ -1,6 +1,7 @@
 package access
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -34,6 +35,7 @@ type Group struct {
 	AllowedPermissions         []string
 	RequestsAllowed            bool
 	EbookEmailAllowed          bool
+	EbookEmailsPerHour         int
 	IsDefault                  bool
 	MemberCount                int
 	CreatedAt                  time.Time
@@ -59,6 +61,7 @@ func (g Group) Policy() GroupPolicy {
 		AllowedPermissions:         cloneStrings(g.AllowedPermissions),
 		RequestsAllowed:            g.RequestsAllowed,
 		EbookEmailAllowed:          g.EbookEmailAllowed,
+		EbookEmailsPerHour:         g.EbookEmailsPerHour,
 	}
 }
 
@@ -81,6 +84,7 @@ type CreateGroupInput struct {
 	AllowedPermissions         []string
 	RequestsAllowed            bool
 	EbookEmailAllowed          bool
+	EbookEmailsPerHour         int // 0 = DefaultEbookEmailsPerHour
 	IsDefault                  bool
 }
 
@@ -103,6 +107,7 @@ type UpdateGroupInput struct {
 	AllowedPermissions         *[]string
 	RequestsAllowed            *bool
 	EbookEmailAllowed          *bool
+	EbookEmailsPerHour         *int
 	IsDefault                  *bool
 }
 
@@ -131,7 +136,7 @@ func NewGroupStore(pool *pgxpool.Pool) *GroupStore {
 const accessGroupSelectColumns = `g.id, g.name, g.description, g.library_ids, g.max_playback_quality,
 	g.download_allowed, g.download_transcode_allowed, g.transcode_allowed, g.audio_transcode_allowed,
 	g.max_streams, g.conditional_live_streams, g.max_transcodes, g.max_remote_stream_bitrate_kbps, g.max_local_stream_bitrate_kbps,
-	g.max_profiles, g.allowed_permissions, g.requests_allowed, g.ebook_email_allowed, g.is_default, g.created_at, g.updated_at, g.configuration_revision`
+	g.max_profiles, g.allowed_permissions, g.requests_allowed, g.ebook_email_allowed, g.ebook_emails_per_hour, g.is_default, g.created_at, g.updated_at, g.configuration_revision`
 
 type groupScanner interface {
 	Scan(dest ...any) error
@@ -158,6 +163,7 @@ func scanGroup(row groupScanner) (*Group, error) {
 		&g.AllowedPermissions,
 		&g.RequestsAllowed,
 		&g.EbookEmailAllowed,
+		&g.EbookEmailsPerHour,
 		&g.IsDefault,
 		&g.CreatedAt,
 		&g.UpdatedAt,
@@ -188,6 +194,7 @@ func scanGroupPolicy(row groupScanner) (*GroupPolicy, error) {
 		&p.AllowedPermissions,
 		&p.RequestsAllowed,
 		&p.EbookEmailAllowed,
+		&p.EbookEmailsPerHour,
 	); err != nil {
 		return nil, err
 	}
@@ -272,9 +279,9 @@ func (s *GroupStore) Create(ctx context.Context, input CreateGroupInput) (*Group
 			name, description, library_ids, max_playback_quality,
 			download_allowed, download_transcode_allowed, transcode_allowed, audio_transcode_allowed,
 			max_streams, conditional_live_streams, max_transcodes, max_remote_stream_bitrate_kbps, max_local_stream_bitrate_kbps,
-			max_profiles, allowed_permissions, requests_allowed, ebook_email_allowed, is_default
+			max_profiles, allowed_permissions, requests_allowed, ebook_email_allowed, ebook_emails_per_hour, is_default
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 		RETURNING id`,
 		name,
 		input.Description,
@@ -293,6 +300,7 @@ func (s *GroupStore) Create(ctx context.Context, input CreateGroupInput) (*Group
 		input.AllowedPermissions,
 		input.RequestsAllowed,
 		input.EbookEmailAllowed,
+		cmp.Or(input.EbookEmailsPerHour, DefaultEbookEmailsPerHour),
 		input.IsDefault,
 	).Scan(&id)
 	if err != nil {
@@ -419,6 +427,11 @@ func (s *GroupStore) UpdateConditional(ctx context.Context, id int64, input Upda
 	if input.EbookEmailAllowed != nil {
 		sets = append(sets, fmt.Sprintf("ebook_email_allowed = $%d", arg))
 		args = append(args, *input.EbookEmailAllowed)
+		arg++
+	}
+	if input.EbookEmailsPerHour != nil {
+		sets = append(sets, fmt.Sprintf("ebook_emails_per_hour = $%d", arg))
+		args = append(args, *input.EbookEmailsPerHour)
 		arg++
 	}
 	if input.IsDefault != nil {
@@ -711,7 +724,7 @@ const groupPolicyForUserQuery = `
 		SELECT g.id, g.library_ids, g.max_playback_quality, g.download_allowed,
 			g.download_transcode_allowed, g.transcode_allowed, g.audio_transcode_allowed,
 			g.max_streams, g.conditional_live_streams, g.max_transcodes, g.max_remote_stream_bitrate_kbps, g.max_local_stream_bitrate_kbps,
-			g.max_profiles, g.allowed_permissions, g.requests_allowed, g.ebook_email_allowed
+			g.max_profiles, g.allowed_permissions, g.requests_allowed, g.ebook_email_allowed, g.ebook_emails_per_hour
 		FROM users u
 		JOIN access_groups g ON g.id = u.access_group_id
 		WHERE u.id = $1`
@@ -745,7 +758,7 @@ func GroupPolicyByName(ctx context.Context, db interface {
 		SELECT g.id, g.library_ids, g.max_playback_quality, g.download_allowed,
 			g.download_transcode_allowed, g.transcode_allowed, g.audio_transcode_allowed,
 			g.max_streams, g.conditional_live_streams, g.max_transcodes, g.max_remote_stream_bitrate_kbps, g.max_local_stream_bitrate_kbps,
-			g.max_profiles, g.allowed_permissions, g.requests_allowed, g.ebook_email_allowed
+			g.max_profiles, g.allowed_permissions, g.requests_allowed, g.ebook_email_allowed, g.ebook_emails_per_hour
 		FROM access_groups g WHERE g.name = $1`, name))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

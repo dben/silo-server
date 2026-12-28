@@ -33,24 +33,32 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 const NAME_MAX = 60;
 const ADDRESS_MAX = 254;
 
-/** Settings → Email ebooks: the addresses this profile emails ebooks to. */
+/**
+ * Settings → Email ebooks: the addresses this profile emails ebooks to. A child
+ * profile sees the primary profile's and can't change them. Saved addresses can
+ * still be deleted when the account may no longer email ebooks.
+ */
 export default function EbookEmailSettings() {
   const t = useT();
   const capability = useEbookEmailCapability();
   const available = ebookEmailAvailable(capability.data);
-  const destinations = useEbookEmailDestinations(available);
+  const destinations = useEbookEmailDestinations(capability.isSuccess);
   const [editing, setEditing] = useState<EbookEmailDestination | "new" | null>(null);
   const [deleting, setDeleting] = useState<EbookEmailDestination | null>(null);
 
   const rows = destinations.data;
-  const failed = capability.isError || destinations.isError;
+  const canDelete = capability.data?.can_edit_destinations === true;
+  const canEdit = available && canDelete;
+  // A failed reload keeps what an earlier one loaded.
+  const failed =
+    (capability.isError && !capability.data) || (available && destinations.isError && !rows);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("web.settings.ebookEmail.title")}
         actions={
-          rows ? (
+          rows && canEdit ? (
             <Button onClick={() => setEditing("new")}>
               <Plus data-icon="inline-start" />
               {t("web.settings.notifications.email.addAddress")}
@@ -62,33 +70,34 @@ export default function EbookEmailSettings() {
         <p role="alert" className="text-destructive text-sm">
           {t("web.issues.detail.actionFailed")}
         </p>
-      ) : capability.data && !available ? (
-        <p role="status" className="text-muted-foreground text-sm">
-          {t(
-            capability.data.state === "available"
-              ? "error.permission_denied"
-              : "error.capability_not_configured",
-          )}
-        </p>
-      ) : !rows ? (
+      ) : !capability.data || (available && !rows) ? (
         <Skeleton className="h-32 w-full" />
       ) : (
         <>
-          {rows.length > 0 ? (
+          {available ? null : (
+            <p role="status" className="text-muted-foreground text-sm">
+              {t(
+                capability.data.state === "available"
+                  ? "error.permission_denied"
+                  : "error.capability_not_configured",
+              )}
+            </p>
+          )}
+          {rows && rows.length > 0 ? (
             <SettingsGroup title={t("web.settings.ebookEmail.addresses")}>
               <ul className="divide-border divide-y">
                 {rows.map((destination) => (
                   <DestinationRow
                     key={destination.id}
                     destination={destination}
-                    onEdit={() => setEditing(destination)}
-                    onDelete={() => setDeleting(destination)}
+                    onEdit={canEdit ? () => setEditing(destination) : undefined}
+                    onDelete={canDelete ? () => setDeleting(destination) : undefined}
                   />
                 ))}
               </ul>
             </SettingsGroup>
           ) : null}
-          {capability.data?.from_address ? (
+          {capability.data.from_address && canEdit ? (
             <SenderGroup address={capability.data.from_address} />
           ) : null}
         </>
@@ -110,8 +119,9 @@ function DestinationRow({
   onDelete,
 }: {
   destination: EbookEmailDestination;
-  onEdit: () => void;
-  onDelete: () => void;
+  /** Absent when this profile can't change the address. */
+  onEdit?: () => void;
+  onDelete?: () => void;
 }) {
   const t = useT();
   const update = useUpdateEbookEmailDestination();
@@ -123,13 +133,13 @@ function DestinationRow({
         <p className="flex flex-wrap items-center gap-2 font-medium break-words">
           <span id={nameId}>{destination.name}</span>
           {destination.is_default ? (
-            <Badge variant="outline">{t("web.settings.accessibility.default")}</Badge>
+            <Badge variant="outline">{t("web.settings.ebookEmail.default")}</Badge>
           ) : null}
         </p>
         <p className="text-muted-foreground text-sm break-all">{destination.address}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {destination.is_default ? null : (
+        {onEdit && !destination.is_default ? (
           <Button
             variant="outline"
             size="sm"
@@ -147,13 +157,17 @@ function DestinationRow({
           >
             {t("web.settings.ebookEmail.makeDefault")}
           </Button>
-        )}
-        <Button variant="outline" size="sm" aria-describedby={nameId} onClick={onEdit}>
-          {t("web.settings.notifications.webhooks.edit")}
-        </Button>
-        <Button variant="outline" size="sm" aria-describedby={nameId} onClick={onDelete}>
-          {t("web.settings.notifications.webhooks.delete")}
-        </Button>
+        ) : null}
+        {onEdit ? (
+          <Button variant="outline" size="sm" aria-describedby={nameId} onClick={onEdit}>
+            {t("web.settings.notifications.webhooks.edit")}
+          </Button>
+        ) : null}
+        {onDelete ? (
+          <Button variant="outline" size="sm" aria-describedby={nameId} onClick={onDelete}>
+            {t("web.settings.notifications.webhooks.delete")}
+          </Button>
+        ) : null}
       </div>
     </li>
   );

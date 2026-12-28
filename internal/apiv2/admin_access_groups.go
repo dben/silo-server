@@ -41,6 +41,7 @@ type AdminAccessGroup struct {
 	AllowedPermissions         []string `json:"allowed_permissions" nullable:"true"`
 	RequestsAllowed            bool     `json:"requests_allowed"`
 	EbookEmailAllowed          bool     `json:"ebook_email_allowed" required:"false" doc:"Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this"`
+	EbookEmailsPerHour         int      `json:"ebook_emails_per_hour" required:"false" minimum:"1" maximum:"1000" doc:"Ebooks each member account may email in an hour. Servers that predate it omit this"`
 	IsDefault                  bool     `json:"is_default"`
 	CreatedAt                  Instant  `json:"created_at"`
 	UpdatedAt                  Instant  `json:"updated_at"`
@@ -86,6 +87,7 @@ type AdminAccessGroupBody struct {
 	AllowedPermissions         *[]string `json:"allowed_permissions,omitempty" nullable:"true"`
 	RequestsAllowed            *bool     `json:"requests_allowed,omitempty"`
 	EbookEmailAllowed          *bool     `json:"ebook_email_allowed,omitempty" doc:"Whether members may email ebooks to the addresses they save; false when a new group omits it"`
+	EbookEmailsPerHour         *int      `json:"ebook_emails_per_hour,omitempty" minimum:"1" maximum:"1000" doc:"Ebooks each member account may email in an hour; 20 when a new group omits it"`
 	IsDefault                  *bool     `json:"is_default,omitempty"`
 }
 type AdminAccessGroupCreateInput struct {
@@ -108,7 +110,7 @@ func adminAccessGroupOf(g *access.Group) AdminAccessGroup {
 			ids = append(ids, IDFromInt(int64(id)))
 		}
 	}
-	return AdminAccessGroup{ID: IDFromInt(g.ID), Name: g.Name, Description: g.Description, LibraryIDs: ids, MaxPlaybackQuality: g.MaxPlaybackQuality, DownloadAllowed: g.DownloadAllowed, DownloadTranscodeAllowed: g.DownloadTranscodeAllowed, TranscodeAllowed: g.TranscodeAllowed, AudioTranscodeAllowed: g.AudioTranscodeAllowed, MaxStreams: g.MaxStreams, ConditionalLiveStreams: g.ConditionalLiveStreams, MaxTranscodes: g.MaxTranscodes, MaxRemoteStreamBitrateKbps: g.MaxRemoteStreamBitrateKbps, MaxLocalStreamBitrateKbps: g.MaxLocalStreamBitrateKbps, MaxProfiles: g.MaxProfiles, AllowedPermissions: g.AllowedPermissions, RequestsAllowed: g.RequestsAllowed, EbookEmailAllowed: g.EbookEmailAllowed, IsDefault: g.IsDefault, CreatedAt: NewInstant(g.CreatedAt), UpdatedAt: NewInstant(g.UpdatedAt)}
+	return AdminAccessGroup{ID: IDFromInt(g.ID), Name: g.Name, Description: g.Description, LibraryIDs: ids, MaxPlaybackQuality: g.MaxPlaybackQuality, DownloadAllowed: g.DownloadAllowed, DownloadTranscodeAllowed: g.DownloadTranscodeAllowed, TranscodeAllowed: g.TranscodeAllowed, AudioTranscodeAllowed: g.AudioTranscodeAllowed, MaxStreams: g.MaxStreams, ConditionalLiveStreams: g.ConditionalLiveStreams, MaxTranscodes: g.MaxTranscodes, MaxRemoteStreamBitrateKbps: g.MaxRemoteStreamBitrateKbps, MaxLocalStreamBitrateKbps: g.MaxLocalStreamBitrateKbps, MaxProfiles: g.MaxProfiles, AllowedPermissions: g.AllowedPermissions, RequestsAllowed: g.RequestsAllowed, EbookEmailAllowed: g.EbookEmailAllowed, EbookEmailsPerHour: g.EbookEmailsPerHour, IsDefault: g.IsDefault, CreatedAt: NewInstant(g.CreatedAt), UpdatedAt: NewInstant(g.UpdatedAt)}
 }
 func groupTag(ctx context.Context, g *access.Group) EntityTag {
 	return RenderETag("admin-access-groups/"+strconv.Itoa(claimsFrom(ctx).UserID)+"/"+profileFrom(ctx), strconv.FormatInt(g.ID, 10), g.Revision)

@@ -48,6 +48,9 @@ func (h *AccessGroupHandler) CreateAdminAccessGroup(ctx context.Context, in acce
 	if in.MaxProfiles != 0 {
 		update.MaxProfiles = &in.MaxProfiles
 	}
+	if in.EbookEmailsPerHour != 0 {
+		update.EbookEmailsPerHour = &in.EbookEmailsPerHour
+	}
 	if err := normalizeAdminGroupInput(&update); err != nil {
 		return nil, err
 	}
@@ -155,6 +158,9 @@ func normalizeAdminGroupInput(in *access.UpdateGroupInput) error {
 		return ErrInvalidAccessGroup
 	}
 	if in.MaxProfiles != nil && *in.MaxProfiles < 1 {
+		return ErrInvalidAccessGroup
+	}
+	if in.EbookEmailsPerHour != nil && (*in.EbookEmailsPerHour < 1 || *in.EbookEmailsPerHour > access.MaxEbookEmailsPerHour) {
 		return ErrInvalidAccessGroup
 	}
 	if in.MaxPlaybackQuality != nil {

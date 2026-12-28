@@ -65,7 +65,7 @@ var restoredSettings = append(strings.Fields(`
 	access. catalog. metadata. scanner. matcher. subtitles.
 	playback. markers. allow_4k_transcode enable_transcode_throttle transcode_throttle_seconds
 	download. requests. tmdb. mdblist. introdb.
-	ai. subtitle_ai. metadata_ai. email. discord. notifications.
+	ai. subtitle_ai. metadata_ai. email. ebook_email. discord. notifications.
 	jellyfin_compat. audiobookshelf_compat. recommendations.
 	watchsync. taskmanager. autoscan.
 `), tv.SettingTimeshiftWindowSeconds, tv.SettingScratchMaxBytes, tv.SettingLineupCacheMiB, tv.SettingShowSourceGroups, tv.SettingLiveTieBreak)

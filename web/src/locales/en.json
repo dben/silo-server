@@ -171434,6 +171434,12 @@
       "value": "Addresses"
     }
   ],
+  "web.settings.ebookEmail.default": [
+    {
+      "type": 0,
+      "value": "Default"
+    }
+  ],
   "web.settings.ebookEmail.description": [
     {
       "type": 0,
@@ -171444,6 +171450,18 @@
     {
       "type": 0,
       "value": "Make default"
+    }
+  ],
+  "web.settings.ebookEmail.maxSize": [
+    {
+      "type": 0,
+      "value": "Max size (MB)"
+    }
+  ],
+  "web.settings.ebookEmail.perHour": [
+    {
+      "type": 0,
+      "value": "Max emails per hour"
     }
   ],
   "web.settings.ebookEmail.sender.description": [

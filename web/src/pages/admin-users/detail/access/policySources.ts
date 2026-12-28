@@ -378,12 +378,16 @@ export function rowChanged<T>(
   return !equal(next, saved);
 }
 
-/** A whole number at or above `min`, or null. */
-export function parseWholeNumber(text: string, min: number): number | null {
+/** A whole number from `min` to `max`, or null. */
+export function parseWholeNumber(
+  text: string,
+  min: number,
+  max = Number.MAX_SAFE_INTEGER,
+): number | null {
   const trimmed = text.trim();
   if (!/^\d+$/.test(trimmed)) return null;
   const n = Number(trimmed);
-  return Number.isSafeInteger(n) && n >= min ? n : null;
+  return Number.isSafeInteger(n) && n >= min && n <= max ? n : null;
 }
 
 /** Allowed / Not allowed, for a Custom choice; call it when rendering. */

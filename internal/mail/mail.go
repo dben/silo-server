@@ -16,16 +16,22 @@
 package mail
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
+	"net/textproto"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	gomail "github.com/wneessen/go-mail"
+	"github.com/wneessen/go-mail/smtp"
 )
 
 // Server-setting keys. email.smtp_password must stay registered in
@@ -46,6 +52,9 @@ const (
 // attachments.
 const sendTimeout = 30 * time.Second
 
+// quitTimeout bounds the goodbye once a message's outcome is known.
+const quitTimeout = 5 * time.Second
+
 // minAttachmentRate is the slowest upload, in bytes a second, that a message
 // with attachments is given time for.
 const minAttachmentRate = 100 << 10
@@ -61,9 +70,9 @@ const (
 // Callers treat email as an optional transport and degrade gracefully.
 var ErrNotConfigured = errors.New("email is not configured")
 
-// ErrNotSent marks a Send failure before the message reached the mail server
-// (building it, connecting, or authenticating), so it was certainly not
-// delivered. Any other Send error leaves delivery uncertain: the server may
+// ErrNotSent marks a Send failure before the mail server had the whole
+// message, so it was certainly not delivered. ErrRejected and ErrTooLarge are
+// certain too. Any other Send error leaves delivery uncertain: the server may
 // have accepted the message before the failure.
 var ErrNotSent = errors.New("email was not sent")
 
@@ -92,12 +101,12 @@ type Message struct {
 	Attachments []Attachment
 }
 
-// Attachment is a file sent with a message. It is read as it is sent, so a
-// large file is not held in memory.
+// Attachment is a file sent with a message. It is read and encoded as it is
+// sent, so a large file is not held in memory.
 type Attachment struct {
 	Filename    string
 	ContentType string
-	Content     io.ReadSeeker
+	Content     io.Reader
 	Size        int64
 }
 
@@ -256,16 +265,19 @@ func SendTimeout(msg Message) time.Duration {
 }
 
 // Send delivers one message over SMTP.
-func (s *SMTPSender) Send(ctx context.Context, msg Message) (err error) {
+func (s *SMTPSender) Send(ctx context.Context, msg Message) error {
 	cfg, err := s.loadConfig(ctx)
-	if err != nil {
+	if errors.Is(err, ErrNotConfigured) {
 		return err
 	}
+	if err != nil {
+		return errors.Join(ErrNotSent, err)
+	}
 	if len(msg.To) == 0 {
-		return errors.New("email message has no recipients")
+		return errors.Join(ErrNotSent, errors.New("email message has no recipients"))
 	}
 	if msg.TextBody == "" && msg.HTMLBody == "" {
-		return errors.New("email message has no body")
+		return errors.Join(ErrNotSent, errors.New("email message has no body"))
 	}
 
 	message, err := buildMessage(cfg, msg)
@@ -279,63 +291,165 @@ func (s *SMTPSender) Send(ctx context.Context, msg Message) (err error) {
 
 	dialCtx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
-	// Dial and send separately, so a failure to connect or authenticate is
-	// known not to have delivered anything.
 	conn, err := client.DialToSMTPClientWithContext(dialCtx)
 	if err != nil {
 		return errors.Join(ErrNotSent, fmt.Errorf("smtp dial: %w", err))
 	}
-	aborted := false
-	defer func() {
-		if aborted {
-			return
-		}
-		// A server that accepted the message and then hung up still has it.
-		if closeErr := client.CloseWithSMTPClient(conn); closeErr != nil && !message.IsDelivered() {
-			err = errors.Join(err, fmt.Errorf("smtp close: %w", closeErr))
-		}
-	}()
 	if size := attachmentBytes(msg); size > 0 {
 		// The server's own limit spares an upload it would only refuse.
 		if ok, param := conn.Extension("SIZE"); ok {
 			if limit, parseErr := strconv.ParseInt(param, 10, 64); parseErr == nil && limit > 0 && size > limit {
+				hangUp(conn, nil)
 				return errors.Join(ErrNotSent, ErrTooLarge)
 			}
 		}
 	}
-	// The connection's deadline is the client's timeout, counted again from
-	// the start of the send.
-	if err := gomail.WithTimeout(SendTimeout(msg))(client); err != nil {
+	// The connection's deadline counts again from the start of the send.
+	if err := conn.UpdateDeadline(SendTimeout(msg)); err != nil {
+		_ = conn.Close()
 		return errors.Join(ErrNotSent, fmt.Errorf("smtp timeout: %w", err))
 	}
-	if err := client.SendWithSMTPClient(conn, message); err != nil && !message.IsDelivered() {
-		if sendErr, ok := errors.AsType[*gomail.SendError](err); ok && sendErr.Reason == gomail.ErrWriteContent {
-			// The message is half written. QUIT would end it first, and the
-			// server would deliver what it has, so drop the connection.
-			aborted = true
-			_ = conn.Close()
-			return errors.Join(ErrNotSent, fmt.Errorf("smtp send: %w", err))
-		}
-		return fmt.Errorf("smtp send: %w", classifyRefusal(err))
+	if err := message.transmit(conn); err != nil {
+		return fmt.Errorf("smtp send: %w", err)
 	}
 	return nil
 }
 
+// transmit hands the message to the mail server and ends the connection.
+func (m *outgoing) transmit(conn *smtp.Client) error {
+	// Until the end of the message is sent the server has nothing to deliver,
+	// so an earlier failure is certain not to have sent it.
+	refused := func(command string, err error) error {
+		hangUp(conn, err)
+		return errors.Join(ErrNotSent, classifyRefusal(fmt.Errorf("%s: %w", command, err)))
+	}
+	if err := conn.Mail(m.from); err != nil {
+		return refused("MAIL FROM", err)
+	}
+	for _, to := range m.to {
+		if err := conn.Rcpt(to); err != nil {
+			return refused("RCPT TO", err)
+		}
+	}
+	data, err := conn.Data()
+	if err != nil {
+		return refused("DATA", err)
+	}
+	if err := m.write(data); err != nil {
+		// QUIT would first end the half-written message, and the server would
+		// deliver what it has.
+		_ = conn.Close()
+		return errors.Join(ErrNotSent, fmt.Errorf("message: %w", err))
+	}
+	if err := data.Close(); err != nil {
+		hangUp(conn, err)
+		return classifyRefusal(fmt.Errorf("end of message: %w", err))
+	}
+	// The server has the message, whatever it answers now.
+	hangUp(conn, nil)
+	return nil
+}
+
+// hangUp ends the connection, politely while the server still answers. err is
+// what the last command failed with.
+func hangUp(conn *smtp.Client, err error) {
+	if _, answered := errors.AsType[*textproto.Error](err); err != nil && !answered {
+		_ = conn.Close()
+		return
+	}
+	_ = conn.UpdateDeadline(quitTimeout)
+	_ = conn.Quit()
+}
+
+var (
+	enhancedStatus = regexp.MustCompile(`^\d\.\d{1,3}\.\d{1,3}\b`)
+	sizeRefusal    = regexp.MustCompile(`(?i)message size|size limit|too (large|big)`)
+	fullMailbox    = regexp.MustCompile(`(?i)mailbox|quota`)
+)
+
 // classifyRefusal adds ErrTooLarge or ErrRejected to a failure the mail server
 // answered with.
 func classifyRefusal(err error) error {
-	sendErr, ok := errors.AsType[*gomail.SendError](err)
-	if !ok || sendErr.ErrorCode() == 0 {
+	reply, ok := errors.AsType[*textproto.Error](err)
+	if !ok {
 		return err
 	}
-	enhanced := sendErr.EnhancedStatusCode()
-	if enhanced == "5.3.4" || enhanced == "5.2.3" || (enhanced == "" && sendErr.ErrorCode() == 552) {
+	switch enhancedStatus.FindString(reply.Msg) {
+	case "5.3.4", "5.2.3":
 		return errors.Join(ErrTooLarge, err)
+	case "":
+		// Without an enhanced code, 552 is a message over the limit or a full
+		// mailbox, and only the text tells.
+		if reply.Code == 552 && sizeRefusal.MatchString(reply.Msg) && !fullMailbox.MatchString(reply.Msg) {
+			return errors.Join(ErrTooLarge, err)
+		}
 	}
 	return errors.Join(ErrRejected, err)
 }
 
-func buildMessage(cfg *smtpConfig, msg Message) (*gomail.Msg, error) {
+// outgoing is a message rendered but for its attachments. go-mail holds each
+// attachment it encodes in memory, so it renders a token in the place of each
+// file's content, and write swaps the file in.
+type outgoing struct {
+	from     string
+	to       []string
+	rendered []byte
+	files    []outgoingFile
+}
+
+type outgoingFile struct {
+	token   []byte
+	content io.Reader
+}
+
+func (m *outgoing) write(w io.Writer) error {
+	rest := m.rendered
+	for _, file := range m.files {
+		before, after, found := bytes.Cut(rest, file.token)
+		if !found {
+			return errors.New("the attachment's place in the message is missing")
+		}
+		if _, err := w.Write(before); err != nil {
+			return err
+		}
+		if err := writeBase64(w, file.content); err != nil {
+			return err
+		}
+		rest = after
+	}
+	_, err := w.Write(rest)
+	return err
+}
+
+// writeBase64 encodes content in lines of 76 characters.
+func writeBase64(w io.Writer, content io.Reader) error {
+	const lineBytes = 57
+	in := bufio.NewReaderSize(content, 64<<10)
+	out := bufio.NewWriterSize(w, 64<<10)
+	raw := make([]byte, lineBytes)
+	line := make([]byte, base64.StdEncoding.EncodedLen(lineBytes), base64.StdEncoding.EncodedLen(lineBytes)+2)
+	for first := true; ; first = false {
+		n, err := io.ReadFull(in, raw)
+		if n > 0 {
+			if !first {
+				_, _ = out.WriteString("\r\n")
+			}
+			encoded := line[:base64.StdEncoding.EncodedLen(n)]
+			base64.StdEncoding.Encode(encoded, raw[:n])
+			if _, err := out.Write(encoded); err != nil {
+				return err
+			}
+		}
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return out.Flush()
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func buildMessage(cfg *smtpConfig, msg Message) (*outgoing, error) {
 	message := gomail.NewMsg()
 	if err := message.FromFormat(cfg.fromName, cfg.fromAddress); err != nil {
 		return nil, fmt.Errorf("invalid from address: %w", err)
@@ -369,10 +483,28 @@ func buildMessage(cfg *smtpConfig, msg Message) (*gomail.Msg, error) {
 			return nil, fmt.Errorf("embed %s: %w", image.Filename, err)
 		}
 	}
+	built := &outgoing{}
 	for _, a := range msg.Attachments {
-		message.AttachReadSeeker(a.Filename, a.Content, gomail.WithFileContentType(gomail.ContentType(a.ContentType)))
+		placeholder := make([]byte, 24)
+		_, _ = rand.Read(placeholder)
+		if err := message.AttachReader(a.Filename, bytes.NewReader(placeholder), gomail.WithFileContentType(gomail.ContentType(a.ContentType))); err != nil {
+			return nil, fmt.Errorf("attach %s: %w", a.Filename, err)
+		}
+		built.files = append(built.files, outgoingFile{token: []byte(base64.StdEncoding.EncodeToString(placeholder)), content: a.Content})
 	}
-	return message, nil
+	var err error
+	if built.from, err = message.GetSender(false); err != nil {
+		return nil, fmt.Errorf("invalid from address: %w", err)
+	}
+	if built.to, err = message.GetRecipients(); err != nil {
+		return nil, fmt.Errorf("invalid recipient: %w", err)
+	}
+	var rendered bytes.Buffer
+	if _, err := message.WriteTo(&rendered); err != nil {
+		return nil, fmt.Errorf("render message: %w", err)
+	}
+	built.rendered = rendered.Bytes()
+	return built, nil
 }
 
 func newClient(cfg *smtpConfig) (*gomail.Client, error) {

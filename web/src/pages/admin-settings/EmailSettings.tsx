@@ -20,6 +20,8 @@ const EMAIL_KEYS = [
   "email.smtp_username",
   "email.smtp_password",
 ];
+const EBOOK_MAX_SIZE_KEY = "ebook_email.max_size_mb";
+const FORM_KEYS = [...EMAIL_KEYS, EBOOK_MAX_SIZE_KEY];
 
 /** A protocol name; it reads the same in every language. */
 const STARTTLS_LABEL = "STARTTLS";
@@ -32,7 +34,7 @@ const STARTTLS_LABEL = "STARTTLS";
  */
 export default function EmailSettings() {
   const t = useT();
-  const form = useSettingsForm({ keys: EMAIL_KEYS });
+  const form = useSettingsForm({ keys: FORM_KEYS });
   const restartKeys = useRestartKeys();
 
   const allRestart = EMAIL_KEYS.every((key) => restartKeys.has(key));
@@ -154,6 +156,20 @@ export default function EmailSettings() {
             managedByEnv={form.envVar("email.smtp_password")}
           />
           <TestEmailRow />
+        </FieldGroup>
+        <FieldGroup
+          label={t("web.settings.ebookEmail.title")}
+          dirty={form.isDirty(EBOOK_MAX_SIZE_KEY)}
+        >
+          <SettingField
+            label={t("web.settings.ebookEmail.maxSize")}
+            dirty={form.isDirty(EBOOK_MAX_SIZE_KEY)}
+            type="number"
+            value={form.getValue(EBOOK_MAX_SIZE_KEY)}
+            onChange={(v) => form.setValue(EBOOK_MAX_SIZE_KEY, v)}
+            restartRequired={restartKeys.has(EBOOK_MAX_SIZE_KEY)}
+            managedByEnv={form.envVar(EBOOK_MAX_SIZE_KEY)}
+          />
         </FieldGroup>
       </div>
 

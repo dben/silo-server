@@ -54,6 +54,9 @@ func (s *Store) Destinations(ctx context.Context, owner Owner) ([]Destination, e
 
 // Destination reads one address.
 func (s *Store) Destination(ctx context.Context, owner Owner, id string) (Destination, error) {
+	if !validID(id) {
+		return Destination{}, ErrDestinationNotFound
+	}
 	return scanDestination(s.pool.QueryRow(ctx, `SELECT `+destinationColumns+` FROM ebook_email_destinations
 		WHERE user_id = $1 AND profile_id = $2 AND id = $3`, owner.UserID, owner.ProfileID, id))
 }
@@ -108,6 +111,9 @@ func (s *Store) CreateDestination(ctx context.Context, owner Owner, name, addres
 
 // UpdateDestination applies a patch whose values are already normalized.
 func (s *Store) UpdateDestination(ctx context.Context, owner Owner, id string, patch DestinationPatch) (Destination, error) {
+	if !validID(id) {
+		return Destination{}, ErrDestinationNotFound
+	}
 	var updated Destination
 	err := s.changeDestinations(ctx, owner, func(tx pgx.Tx) error {
 		current, err := scanDestination(tx.QueryRow(ctx, `SELECT `+destinationColumns+` FROM ebook_email_destinations
@@ -140,6 +146,9 @@ func (s *Store) UpdateDestination(ctx context.Context, owner Owner, id string, p
 // DeleteDestination removes an address. When it was the default, the oldest
 // one left takes over.
 func (s *Store) DeleteDestination(ctx context.Context, owner Owner, id string) error {
+	if !validID(id) {
+		return ErrDestinationNotFound
+	}
 	err := s.changeDestinations(ctx, owner, func(tx pgx.Tx) error {
 		var wasDefault bool
 		err := tx.QueryRow(ctx, `DELETE FROM ebook_email_destinations WHERE user_id = $1 AND profile_id = $2 AND id = $3 RETURNING is_default`,
@@ -161,25 +170,30 @@ func (s *Store) DeleteDestination(ctx context.Context, owner Owner, id string) e
 	return nil
 }
 
-const deliveryColumns = `id::text, content_id, file_id, destination_id, destination_name, state, failure, created_at, finished_at`
+// abandoned matches a delivery whose server is gone. The database's clock
+// decides, so servers whose clocks differ agree.
+var abandoned = fmt.Sprintf(`state = 'running' AND created_at < now() - interval '%d seconds'`, int(staleAfter.Seconds()))
+
+var deliveryColumns = `id::text, content_id, file_id, destination_id, destination_name, state, failure, created_at, finished_at, ` + abandoned
 
 func scanDelivery(row pgx.Row) (Delivery, error) {
 	var d Delivery
-	err := row.Scan(&d.ID, &d.ContentID, &d.FileID, &d.DestinationID, &d.DestinationName, &d.State, &d.Failure, &d.CreatedAt, &d.FinishedAt)
+	var isAbandoned bool
+	err := row.Scan(&d.ID, &d.ContentID, &d.FileID, &d.DestinationID, &d.DestinationName, &d.State, &d.Failure, &d.CreatedAt, &d.FinishedAt, &isAbandoned)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, ErrDeliveryNotFound
 	}
 	if err != nil {
 		return d, fmt.Errorf("read ebook email delivery: %w", err)
 	}
-	if d.State == StateRunning && time.Since(d.CreatedAt) > staleAfter {
+	if isAbandoned {
 		d.State, d.Failure = StateFailed, FailureInterrupted
 		d.FinishedAt = new(d.CreatedAt.Add(staleAfter))
 	}
 	return d, nil
 }
 
-const selectDelivery = `SELECT ` + deliveryColumns + ` FROM ebook_email_deliveries WHERE user_id = $1 AND profile_id = $2 AND id = $3::uuid`
+var selectDelivery = `SELECT ` + deliveryColumns + ` FROM ebook_email_deliveries WHERE user_id = $1 AND profile_id = $2 AND id = $3::uuid`
 
 // Delivery reads one delivery.
 func (s *Store) Delivery(ctx context.Context, owner Owner, id string) (Delivery, error) {
@@ -188,8 +202,9 @@ func (s *Store) Delivery(ctx context.Context, owner Owner, id string) (Delivery,
 
 // BeginDelivery records a delivery before anything is sent. It returns false
 // with the stored delivery when the id is already recorded, so a repeated
-// request sends nothing.
-func (s *Store) BeginDelivery(ctx context.Context, owner Owner, d Delivery) (Delivery, bool, error) {
+// request sends nothing. perHour is how many the account may begin in an hour,
+// whichever of its profiles asks.
+func (s *Store) BeginDelivery(ctx context.Context, owner Owner, d Delivery, perHour int) (Delivery, bool, error) {
 	var begun bool
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1::integer, hashtext('ebook-email-send'))`, owner.UserID); err != nil {
@@ -203,14 +218,15 @@ func (s *Store) BeginDelivery(ctx context.Context, owner Owner, d Delivery) (Del
 		if !errors.Is(err, ErrDeliveryNotFound) {
 			return err
 		}
-		var count int
-		var oldest *time.Time
-		if err := tx.QueryRow(ctx, `SELECT count(*), min(created_at) FROM ebook_email_deliveries
-			WHERE user_id = $1 AND created_at > now() - interval '1 hour'`, owner.UserID).Scan(&count, &oldest); err != nil {
-			return fmt.Errorf("count ebook email deliveries: %w", err)
+		// The limit is reached while the perHour-th newest is under an hour old.
+		var wait float64
+		err = tx.QueryRow(ctx, `SELECT extract(epoch FROM created_at + interval '1 hour' - now())::float8 FROM ebook_email_deliveries
+			WHERE user_id = $1 AND created_at > now() - interval '1 hour' ORDER BY created_at DESC OFFSET $2 LIMIT 1`, owner.UserID, max(perHour, 1)-1).Scan(&wait)
+		if err == nil {
+			return &RateLimitError{RetryAfter: max(time.Second, time.Duration(wait*float64(time.Second)))}
 		}
-		if count >= MaxSendsPerHour {
-			return &RateLimitError{RetryAfter: max(time.Second, time.Until(oldest.Add(time.Hour)))}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("count ebook email deliveries: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM ebook_email_deliveries WHERE user_id = $1 AND created_at < now() - $2::interval`, owner.UserID, retention); err != nil {
 			return fmt.Errorf("prune ebook email deliveries: %w", err)
@@ -228,14 +244,15 @@ func (s *Store) BeginDelivery(ctx context.Context, owner Owner, d Delivery) (Del
 }
 
 // FinishDelivery records how a delivery ended; failure is empty when it was
-// sent.
+// sent. One that already reads as interrupted stays so: a client may have
+// stopped asking.
 func (s *Store) FinishDelivery(ctx context.Context, owner Owner, id, failure string) error {
 	state := StateSucceeded
 	if failure != "" {
 		state = StateFailed
 	}
 	if _, err := s.pool.Exec(ctx, `UPDATE ebook_email_deliveries SET state = $4, failure = $5, finished_at = now()
-		WHERE user_id = $1 AND profile_id = $2 AND id = $3::uuid AND state = 'running'`,
+		WHERE user_id = $1 AND profile_id = $2 AND id = $3::uuid AND state = 'running' AND NOT (`+abandoned+`)`,
 		owner.UserID, owner.ProfileID, id, state, failure); err != nil {
 		return fmt.Errorf("finish ebook email delivery: %w", err)
 	}

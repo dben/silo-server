@@ -48,14 +48,22 @@ it("reports an unknown outcome when no answer arrives, since the book may have g
   expect(send).toHaveBeenCalledTimes(2);
 });
 
+const problem = (type: string, status: number) =>
+  new V2ProblemError("send", { type, title: "", detail: "", instance: "", status });
+
+it("reads the delivery when a retry is refused, since the first request may have sent the book", async () => {
+  const refusal = problem("rate_limited", 429);
+  send.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(refusal);
+  poll.mockResolvedValueOnce(sent);
+  expect(await emailEbook(request, context)).toEqual(sent);
+
+  send.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(refusal);
+  poll.mockRejectedValueOnce(problem("not_found", 404));
+  await expect(emailEbook(request, context)).rejects.toBe(refusal);
+});
+
 it("does not repeat a send the server refused", async () => {
-  const refusal = new V2ProblemError("send", {
-    type: "rate_limited",
-    title: "",
-    detail: "",
-    instance: "",
-    status: 429,
-  });
+  const refusal = problem("rate_limited", 429);
   send.mockRejectedValue(refusal);
 
   await expect(emailEbook(request, context)).rejects.toBe(refusal);

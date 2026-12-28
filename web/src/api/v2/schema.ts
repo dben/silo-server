@@ -12496,7 +12496,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List the acting profile's ebook email addresses, oldest first. */
+    /** List the addresses the acting profile can email ebooks to, oldest first. A child profile gets those of the account's primary profile. */
     get: operations["listEbookEmailDestinations"];
     put?: never;
     /** Save an address the acting profile can email ebooks to. */
@@ -18871,6 +18871,11 @@ export interface components {
       /** @description Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this */
       ebook_email_allowed?: boolean;
       /**
+       * Format: int64
+       * @description Ebooks each member account may email in an hour. Servers that predate it omit this
+       */
+      ebook_emails_per_hour?: number;
+      /**
        * @description Opaque identifier
        * @example 1
        */
@@ -18916,6 +18921,11 @@ export interface components {
       download_transcode_allowed?: boolean;
       /** @description Whether members may email ebooks to the addresses they save; false when a new group omits it */
       ebook_email_allowed?: boolean;
+      /**
+       * Format: int64
+       * @description Ebooks each member account may email in an hour; 20 when a new group omits it
+       */
+      ebook_emails_per_hour?: number;
       is_default?: boolean;
       library_ids?: string[] | null;
       /** Format: int64 */
@@ -18954,6 +18964,11 @@ export interface components {
       download_transcode_allowed: boolean;
       /** @description Whether members may email ebooks to the addresses they save; off for a new group. Servers that predate it omit this */
       ebook_email_allowed?: boolean;
+      /**
+       * Format: int64
+       * @description Ebooks each member account may email in an hour. Servers that predate it omit this
+       */
+      ebook_emails_per_hour?: number;
       /**
        * @description Opaque identifier
        * @example 1
@@ -20555,6 +20570,8 @@ export interface components {
         | "transcode_allowed"
         | "audio_transcode_allowed"
         | "requests_allowed"
+        | "ebook_email_allowed"
+        | "ebook_emails_per_hour"
         | "permissions";
       /** @description The value this server would give, as display text */
       here: string;
@@ -40426,6 +40443,8 @@ export interface components {
     EbookEmailCapability: {
       /** @description Whether the current principal may use the capability */
       allowed: boolean;
+      /** @description Whether the acting profile may add, change and delete addresses. False for a child profile, which sends to the addresses of the account's primary profile. */
+      can_edit_destinations: boolean;
       /**
        * @description The address books are sent from, for services that take mail only from approved senders. Absent when the account may not send or email is not configured.
        * @example silo@example.test
@@ -40433,7 +40452,7 @@ export interface components {
       from_address?: string;
       /**
        * Format: int64
-       * @description The largest book sent. The mail server's own limit may be lower.
+       * @description The largest book sent, as the administrator set it. The mail server's own limit may be lower.
        * @example 52428800
        */
       max_attachment_bytes: number;

@@ -3,3 +3,12 @@
 # A repeated send could mail a book twice, one profile could use another's
 # address, the hourly limit could be passed, or an outcome recorded wrongly.
 ./internal/ebookmail TestSendDB
+
+# A child profile could change the primary profile's addresses or lose the use
+# of them.
+./internal/ebookmail TestChildProfileDB
+
+# A book could go out after the account lost the permission or the address, or a
+# shutdown could leave its outcome unrecorded.
+./internal/ebookmail TestQueuedSendDB
+./internal/ebookmail TestShutdownDB

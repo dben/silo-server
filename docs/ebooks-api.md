@@ -132,7 +132,10 @@ Emails a library book to an address the acting profile saved, such as a Kindle's
 Offer the feature when the capability's `state` is `available` and `allowed` is true. It then
 includes `from_address`, the sender, for services that take mail only from approved ones. `source_formats` and
 `max_attachment_bytes` tell which files can be sent, and `max_destinations` how many addresses a
-profile may save.
+profile may save. The administrator sets the size limit, so read it each time.
+
+A child profile gets the primary profile's addresses and can send to them. It can't change them:
+`can_edit_destinations` is false, and create, update and delete return 403.
 
 A destination has `id`, `name`, `address`, `is_default` and `created_at`. While any are saved,
 one is the default: the first saved, until another is created or updated with `is_default: true`.
@@ -142,7 +145,7 @@ and one past the limit returns 409.
 
 `sendEbookEmail` takes `delivery_id`, `content_id`, `file_id` and `destination_id`. The client
 makes `delivery_id`, a UUID, once per send and keeps it for a retry of the request, which sends
-nothing more. The same id for another book or address returns 409 `idempotency_conflict`. The
+nothing more and returns the delivery as it stands. The same id for another book or address returns 409 `idempotency_conflict`. The
 answer is 202 with `Location` and `Retry-After`. Poll the delivery until `terminal` is true.
 
 | `state` | Meaning |
@@ -155,9 +158,9 @@ answer is 202 with `Location` and `Retry-After`. Poll the delivery until `termin
 | --- | --- |
 | `too_large` | Over the limit here or at the mail server |
 | `rejected` | The mail server refused it |
-| `not_sent` | The mail server wasn't reached or took no message |
+| `not_sent` | The mail server wasn't reached or took no message, the server shut down, or the account lost the permission or the address first |
 | `unreadable` | The book couldn't be read or converted |
 | `uncertain`, `interrupted` | It may still arrive; ask before sending again |
 
-An account may send 20 books an hour. More returns 429 with `Retry-After`. Deliveries can be read
+An account may send 20 books an hour, or the number its access group sets. More returns 429 with `Retry-After`. Deliveries can be read
 for a week.

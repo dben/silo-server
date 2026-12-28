@@ -1162,3 +1162,32 @@ func TestProfileExportRetainedVideoDetailsDB(t *testing.T) {
 		}
 	}
 }
+
+// A backup made before ebook email says nothing about it for any account, so a
+// group that allows it here is no reason to refuse the account.
+func TestOlderBackupAccountsSayNothingOfEbookEmailDB(t *testing.T) {
+	pool, _ := testDB(t)
+	tx, err := pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(t.Context())) }()
+	if _, err := tx.Exec(t.Context(), `INSERT INTO users (username, role) VALUES ('older-ebook-email', 'user')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(t.Context(), `ALTER TABLE access_groups DROP COLUMN ebook_emails_per_hour, DROP COLUMN ebook_email_allowed`); err != nil {
+		t.Fatal(err)
+	}
+	accounts, err := readBackupAccounts(t.Context(), tx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range accounts {
+		if a.Effective.EbookEmailAllowed != nil || a.Effective.EbookEmailsPerHour != nil {
+			t.Errorf("account %s: ebook email = %v, %v an hour, want neither", a.Username, a.Effective.EbookEmailAllowed, a.Effective.EbookEmailsPerHour)
+		}
+	}
+	if len(accounts) == 0 {
+		t.Error("no account was read")
+	}
+}

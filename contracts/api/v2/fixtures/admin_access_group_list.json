@@ -19,6 +19,7 @@
       "allowed_permissions": null,
       "requests_allowed": false,
       "ebook_email_allowed": false,
+      "ebook_emails_per_hour": 20,
       "is_default": false,
       "created_at": "2026-01-02T03:04:05.678Z",
       "updated_at": "2026-01-02T03:04:05.678Z",

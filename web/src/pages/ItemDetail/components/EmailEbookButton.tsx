@@ -26,7 +26,8 @@ const SETTINGS_HREF = userSettingsHref("ebook-email");
 /**
  * Emails the book to the profile's default address, or to another picked from
  * the menu. Hidden when the account may not email ebooks or no file of this
- * book can be sent.
+ * book can be sent. A child profile sends to the primary profile's addresses
+ * and can't change them.
  */
 export default function EmailEbookButton({
   contentId,
@@ -42,10 +43,12 @@ export default function EmailEbookButton({
   const send = useEmailEbook();
 
   const file = available && capability ? ebookEmailVersion(versions, capability) : undefined;
-  if (!file || !destinations) return null;
+  if (!file || !capability || !destinations) return null;
+  const canEdit = capability.can_edit_destinations;
 
   const preferred = destinations.find((entry) => entry.is_default) ?? destinations[0];
   if (!preferred) {
+    if (!canEdit) return null;
     return (
       <Button
         asChild
@@ -104,17 +107,21 @@ export default function EmailEbookButton({
                 </span>
               </span>
               {destination.is_default && (
-                <Badge variant="outline">{t("web.detail.mediaInfo.defaultBadge")}</Badge>
+                <Badge variant="outline">{t("web.settings.ebookEmail.default")}</Badge>
               )}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link to={SETTINGS_HREF}>
-              <Settings2 className="size-4" />
-              {t("web.settings.ebookEmail.addresses")}
-            </Link>
-          </DropdownMenuItem>
+          {canEdit ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to={SETTINGS_HREF}>
+                  <Settings2 className="size-4" />
+                  {t("web.settings.ebookEmail.addresses")}
+                </Link>
+              </DropdownMenuItem>
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

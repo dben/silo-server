@@ -26,3 +26,6 @@
 # Profile imports require a current library for direct and provider matches.
 ./internal/backup TestProfileImportRequiresLibraryDB
 ./internal/backup TestProfileExportRetainedVideoDetailsDB
+
+# A backup from before ebook email could refuse accounts whose group allows it.
+./internal/backup TestOlderBackupAccountsSayNothingOfEbookEmailDB

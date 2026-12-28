@@ -2405,7 +2405,9 @@ export interface AccessGroup {
   allowed_permissions: string[] | null;
   requests_allowed: boolean;
   /** Members may email ebooks to addresses they save. */
-  ebook_email_allowed: boolean;
+  /** Absent, like the limit, on a server from before ebook email. */
+  ebook_email_allowed?: boolean;
+  ebook_emails_per_hour?: number;
   is_default: boolean;
   member_count: number;
   created_at: string;
@@ -2430,6 +2432,7 @@ export interface AccessGroupInput {
   allowed_permissions?: string[] | null;
   requests_allowed?: boolean;
   ebook_email_allowed?: boolean;
+  ebook_emails_per_hour?: number;
   is_default?: boolean;
 }
 

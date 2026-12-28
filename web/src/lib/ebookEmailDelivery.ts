@@ -52,9 +52,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Emails a book and waits for the outcome. Resolves with the finished delivery,
- * or null when the send may have started and its outcome couldn't be read. Rejects when
- * the server refused it. The server ends every delivery within its own
- * deadline, so the wait ends too.
+ * or null when the send may have started and its outcome couldn't be read.
+ * Rejects when the server refused it. The server ends every delivery within its
+ * own deadline, so the wait ends too.
  */
 export async function emailEbook(
   request: { contentId: string; fileId: number; destinationId: string },
@@ -76,8 +76,15 @@ export async function emailEbook(
     try {
       delivery = await sendEbookEmail(body, profileContext);
     } catch (retryError) {
-      if (retryError instanceof V2ProblemError) throw retryError;
-      return null;
+      if (!(retryError instanceof V2ProblemError)) return null;
+      // A refusal may be about now, such as a limit just reached, and say
+      // nothing of the first request. The delivery itself tells.
+      try {
+        delivery = await getEbookEmailDelivery(body.delivery_id, profileContext);
+      } catch (readError) {
+        if (readError instanceof V2ProblemError && readError.status === 404) throw retryError;
+        return null;
+      }
     }
   }
   let errors = 0;

@@ -179906,6 +179906,12 @@
       "value": "\u200F\u202EAddresses\u202C"
     }
   ],
+  "web.settings.ebookEmail.default": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDefault\u202C"
+    }
+  ],
   "web.settings.ebookEmail.description": [
     {
       "type": 0,
@@ -179916,6 +179922,18 @@
     {
       "type": 0,
       "value": "\u200F\u202EMake default\u202C"
+    }
+  ],
+  "web.settings.ebookEmail.maxSize": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMax size (MB)\u202C"
+    }
+  ],
+  "web.settings.ebookEmail.perHour": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMax emails per hour\u202C"
     }
   ],
   "web.settings.ebookEmail.sender.description": [

@@ -30,6 +30,7 @@ export type GroupPolicy = Pick<
   | "allowed_permissions"
   | "requests_allowed"
   | "ebook_email_allowed"
+  | "ebook_emails_per_hour"
 >;
 
 // Mirrors access.NoGroupPolicy(): what an account in no group inherits, so a
@@ -52,6 +53,8 @@ export const NO_GROUP_POLICY: GroupPolicy = {
   allowed_permissions: null,
   requests_allowed: true,
   ebook_email_allowed: false,
+  // access.DefaultEbookEmailsPerHour.
+  ebook_emails_per_hour: 20,
 };
 
 export interface PolicyChange {
@@ -232,8 +235,16 @@ export function groupPolicyChanges(
   );
   add(
     t("web.settings.ebookEmail.title"),
-    allowed(from.ebook_email_allowed),
-    allowed(to.ebook_email_allowed),
+    allowed(from.ebook_email_allowed === true),
+    allowed(to.ebook_email_allowed === true),
   );
+  // The limit means nothing to an account that may not send.
+  if (from.ebook_email_allowed && to.ebook_email_allowed) {
+    add(
+      t("web.settings.ebookEmail.perHour"),
+      String(from.ebook_emails_per_hour),
+      String(to.ebook_emails_per_hour),
+    );
+  }
   return changes;
 }

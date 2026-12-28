@@ -1,8 +1,11 @@
+import { useState } from "react";
+
 import type { AccessGroup, AccessGroupInput } from "@/api/types";
 import {
   playbackQualityPresetFromValue,
   playbackQualityValueFromPreset,
 } from "@/lib/playback-quality";
+import { parseWholeNumber } from "@/pages/admin-users/detail/access/policySources";
 
 /**
  * The body a save would send for the group as stored, built with the same
@@ -30,6 +33,7 @@ export function storedGroupBody(group: AccessGroup): AccessGroupInput {
     allowed_permissions: group.allowed_permissions,
     requests_allowed: group.requests_allowed,
     ebook_email_allowed: group.ebook_email_allowed,
+    ebook_emails_per_hour: group.ebook_emails_per_hour,
     is_default: group.is_default,
   };
 }
@@ -57,3 +61,32 @@ export function sameGroupBody(a: AccessGroupInput, b: AccessGroupInput): boolean
 export function singleLine(value: string): string {
   return value.replace(/\r\n|[\r\n]/g, " ");
 }
+
+/** access.MaxEbookEmailsPerHour on the server. */
+export const EBOOK_EMAILS_PER_HOUR_MAX = 1000;
+
+/** The unsaved edit of a group's ebook email settings. */
+export function useEbookEmailDraft(group: AccessGroup) {
+  const [allowed, setAllowed] = useState(group.ebook_email_allowed);
+  const stored = group.ebook_emails_per_hour;
+  // Kept as typed, so a cleared box is an unsaved edit.
+  const [text, setText] = useState(String(stored ?? ""));
+  return {
+    /** Undefined on a server without ebook email. */
+    allowed,
+    setAllowed,
+    text,
+    setText,
+    /** The limit to save; null while the box, shown when allowed, holds no valid one. */
+    perHour:
+      allowed && stored !== undefined
+        ? parseWholeNumber(text, 1, EBOOK_EMAILS_PER_HOUR_MAX)
+        : stored,
+    reset() {
+      setAllowed(group.ebook_email_allowed);
+      setText(String(stored ?? ""));
+    },
+  };
+}
+
+export type EbookEmailDraft = ReturnType<typeof useEbookEmailDraft>;

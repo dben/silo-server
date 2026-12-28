@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { ebookEmailAvailable as ebookEmailUsable } from "@/api/v2/ebookEmail";
 import { userApiKeysEnabled } from "@/api/v2/personalApiKeys";
-import { useEbookEmailCapability } from "@/hooks/queries/ebookEmail";
+import { useEbookEmailCapability, useEbookEmailDestinations } from "@/hooks/queries/ebookEmail";
 import { usePersonalApiKeyScopes, usePersonalApiKeys } from "@/hooks/queries/personalApiKeys";
 import { useRequestFeatureStatus } from "@/hooks/queries/useRequests";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
@@ -25,7 +25,13 @@ export function useUserSettingsGroups(): UserSettingsNavGroup[] {
     Boolean(profile) && !scopes.isPending && scopes.data?.available !== false && !userKeysEnabled,
   );
   const holdsKeys = (keys.data?.pages[0]?.items.length ?? 0) > 0;
-  const ebookEmailAvailable = ebookEmailUsable(useEbookEmailCapability().data);
+  const ebookEmail = useEbookEmailCapability().data;
+  const managesAddresses = ebookEmail?.can_edit_destinations === true;
+  const emailsBooks = managesAddresses && ebookEmailUsable(ebookEmail);
+  // A profile that may no longer email ebooks can still delete its addresses.
+  const addresses = useEbookEmailDestinations(managesAddresses && !emailsBooks);
+  const ebookEmailAvailable =
+    emailsBooks || (managesAddresses && (addresses.data?.length ?? 0) > 0);
   // The labels are translated when built, so a language change rebuilds them.
   const language = useAppLanguage();
 

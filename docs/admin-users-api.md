@@ -338,8 +338,9 @@ fallback, is not deleted: 409 `conflict` names the plugin. Change the mapping
 first ([Access groups from provider groups](architecture/external-sign-in.md#access-groups-from-provider-groups)).
 
 `ebook_email_allowed` lets members [email ebooks](ebooks-api.md#ebook-email) to the
-addresses they save. It is false when a create omits it, an update that omits it keeps it, and accounts
-have no override. Servers that predate it omit it from responses.
+addresses they save. `ebook_emails_per_hour`, from 1 to 1000, is how many each member account may
+email in an hour. A create that omits them sets false and 20, an update that omits one keeps it,
+and accounts have no override. Servers that predate them omit them from responses.
 
 Changing an account's `access_group_id` pins it: a linked sign-in provider's
 group rules leave the account alone until an administrator hands it back with

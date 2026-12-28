@@ -54,6 +54,8 @@ func TestEbookReaderPurgeProfileDB(t *testing.T) {
 			`INSERT INTO ebook_reader_progress (user_id, profile_id, content_id, file_id, location, progress, updated_at) VALUES ($1, $2, $3, $4, 'loc', 0.5, now())`,
 			`INSERT INTO ebook_reader_config (user_id, profile_id, content_id) VALUES ($1, $2, $3)`,
 			`INSERT INTO ebook_reader_annotations (id, user_id, profile_id, content_id, kind, location) VALUES ($2 || '-mark', $1, $2, $3, 'bookmark', 'loc')`,
+			`INSERT INTO ebook_email_destinations (id, user_id, profile_id, name, address) VALUES ($3 || $2, $1, $2, 'Work', 'reader@example.test')`,
+			`INSERT INTO ebook_email_deliveries (user_id, profile_id, id, content_id, file_id, destination_id, destination_name) VALUES ($1, $2, gen_random_uuid(), $3, $4, '1', 'Work')`,
 		} {
 			args := []any{userID, profileID, contentID}
 			if strings.Contains(stmt, "$4") {
@@ -68,7 +70,7 @@ func TestEbookReaderPurgeProfileDB(t *testing.T) {
 	if err := NewPGEbookReaderProgressStore(pool).PurgeProfile(ctx, userID, "deleted"); err != nil {
 		t.Fatalf("PurgeProfile: %v", err)
 	}
-	for _, table := range []string{"ebook_reader_progress", "ebook_reader_config", "ebook_reader_annotations"} {
+	for _, table := range []string{"ebook_reader_progress", "ebook_reader_config", "ebook_reader_annotations", "ebook_email_destinations"} {
 		for profileID, want := range map[string]int{"deleted": 0, "kept": 1} {
 			var got int
 			if err := pool.QueryRow(ctx, "SELECT count(*) FROM "+table+" WHERE user_id = $1 AND profile_id = $2", userID, profileID).Scan(&got); err != nil {
@@ -78,5 +80,13 @@ func TestEbookReaderPurgeProfileDB(t *testing.T) {
 				t.Errorf("%s rows of %s = %d, want %d", table, profileID, got, want)
 			}
 		}
+	}
+	// The account's hourly limit still counts what the profile emailed.
+	var deliveries, named int
+	if err := pool.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE destination_name <> '') FROM ebook_email_deliveries WHERE user_id = $1 AND profile_id = 'deleted'`, userID).Scan(&deliveries, &named); err != nil {
+		t.Fatal(err)
+	}
+	if deliveries != 1 || named != 0 {
+		t.Errorf("the deleted profile's deliveries = %d, %d naming an address, want 1 and 0", deliveries, named)
 	}
 }

@@ -35,6 +35,7 @@ type GroupPolicy struct {
 	AllowedPermissions         []string // nil = all assignable
 	RequestsAllowed            bool
 	EbookEmailAllowed          bool // off unless the group turns it on; no account override
+	EbookEmailsPerHour         int  // books an account may email in an hour; at least 1
 }
 
 // EffectiveUserPolicy is the fully resolved policy for an account: every field
@@ -58,6 +59,7 @@ type EffectiveUserPolicy struct {
 	Permissions                []string
 	RequestsAllowed            bool
 	EbookEmailAllowed          bool // the group's own; no account overrides it
+	EbookEmailsPerHour         int  // the group's own; 0 when the account may not email ebooks
 }
 
 // AdminPolicy is the policy under an admin account's own overrides: full
@@ -75,6 +77,13 @@ func AdminPolicy() GroupPolicy {
 // every access group, and of a new group that does not set one. It was the
 // stored default on every account before groups set the limit.
 const DefaultMaxProfiles = 5
+
+// DefaultEbookEmailsPerHour is how many books an account may email in an hour
+// unless its access group sets another number.
+const DefaultEbookEmailsPerHour = 20
+
+// MaxEbookEmailsPerHour is the most an access group may set.
+const MaxEbookEmailsPerHour = 1000
 
 // NoGroupPolicy is the policy applied to a regular account with no access
 // group. It is permissive so that an unset field on such an account keeps
@@ -101,6 +110,7 @@ func NoGroupPolicy() GroupPolicy {
 		MaxProfiles:                DefaultMaxProfiles,
 		AllowedPermissions:         nil,
 		RequestsAllowed:            true,
+		EbookEmailsPerHour:         DefaultEbookEmailsPerHour,
 	}
 }
 
@@ -162,6 +172,9 @@ func ApplyGroupPolicy(user *models.User, group *GroupPolicy) EffectiveUserPolicy
 		Permissions:                cloneStrings(user.Permissions),
 		RequestsAllowed:            inheritBool(user.RequestsAllowed, base.RequestsAllowed),
 		EbookEmailAllowed:          base.EbookEmailAllowed,
+	}
+	if effective.EbookEmailAllowed {
+		effective.EbookEmailsPerHour = base.EbookEmailsPerHour
 	}
 	if group != nil && group.AllowedPermissions != nil {
 		effective.Permissions = intersectStrings(user.Permissions, group.AllowedPermissions)
@@ -350,6 +363,9 @@ func WiderThan(policy, limit EffectiveUserPolicy) []PolicyWidening {
 	allowed("audio_transcode_allowed", policy.AudioTranscodeAllowed, limit.AudioTranscodeAllowed)
 	allowed("requests_allowed", policy.RequestsAllowed, limit.RequestsAllowed)
 	allowed("ebook_email_allowed", policy.EbookEmailAllowed, limit.EbookEmailAllowed)
+	if policy.EbookEmailsPerHour > limit.EbookEmailsPerHour {
+		add("ebook_emails_per_hour", strconv.Itoa(policy.EbookEmailsPerHour), strconv.Itoa(limit.EbookEmailsPerHour))
+	}
 	granted := map[string]bool{}
 	for _, p := range limit.Permissions {
 		granted[strings.TrimSpace(p)] = true
