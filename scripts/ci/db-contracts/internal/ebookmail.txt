@@ -1,0 +1,5 @@
+# A profile could end up with no default address or with several.
+./internal/ebookmail TestDestinationDefaultDB
+# A repeated send could mail a book twice, one profile could use another's
+# address, the hourly limit could be passed, or an outcome recorded wrongly.
+./internal/ebookmail TestSendDB

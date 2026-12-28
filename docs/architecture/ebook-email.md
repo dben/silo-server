@@ -22,8 +22,8 @@ Every book goes out from the server's `email.from_address`. Accounts can't choos
 - Mail providers commonly rewrite or refuse a From address the login doesn't own.
 - SPF, DKIM and DMARC are set up for the operator's domain, so mail claiming another domain
   fails those checks or lands in spam.
-- Some receiving services accept mail only from senders their user approved, and some allow just
-  one sender. One fixed address needs approving once.
+- Some receiving services, such as Kindle's and Kobo's, accept mail only from senders their user
+  approved. One fixed address needs approving once.
 
 The capability gives this address to accounts that may send, and the settings page shows it to
 copy.

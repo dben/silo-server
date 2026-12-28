@@ -116,7 +116,7 @@ All operations check current item access before reaching scoped annotation stora
 
 ## Ebook email
 
-Emails a library book to an address the acting profile saved.
+Emails a library book to an address the acting profile saved, such as a Kindle's or a Kobo's.
 [Emailing ebooks](architecture/ebook-email.md) explains the rules.
 
 | Operation | Method and path |
